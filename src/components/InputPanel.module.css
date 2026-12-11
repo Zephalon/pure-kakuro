@@ -1,0 +1,65 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* Undo and redo are signs, so the two keys hit without looking get the width. */
+.tools {
+  display: grid;
+  grid-template-columns: 2.875rem 2.875rem 1fr 1fr;
+  gap: 0.4375rem;
+}
+
+.tools > button {
+  display: grid;
+  place-items: center;
+  height: 2.5rem;
+  padding: 0 0.2rem;
+  font-size: 0.8125rem;
+}
+
+.digits {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 0.3125rem;
+}
+
+/* Written: the keys carry the face of the digits they set. */
+.digits .digit {
+  position: relative;
+  height: 3.375rem;
+  padding: 0;
+  font: 700 1.4375rem / 1 var(--font-display);
+}
+
+/* Note mode: every key shows its digit small, at its fixed place in the note grid. */
+.digits[data-notes] .digit span {
+  position: absolute;
+  top: calc(var(--cy) * 29% + 21%);
+  left: calc(var(--cx) * 30% + 20%);
+  transform: translate(-50%, -50%);
+  color: var(--sumi-3);
+  font: 600 0.8125rem / 1 var(--font-body);
+}
+
+/* Beside the sheet the dock is narrow and tall: the digits stand as a 3 × 3 block. */
+@container dock (max-width: 17rem) {
+  .tools {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .tools > button {
+    height: 2.25rem;
+  }
+
+  .digits {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.4375rem;
+  }
+
+  .digits .digit {
+    height: min(3rem, 11dvh);
+    font-size: 1.3125rem;
+  }
+}

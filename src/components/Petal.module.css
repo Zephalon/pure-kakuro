@@ -1,0 +1,12 @@
+.row {
+  display: inline-flex;
+  gap: 1px;
+  vertical-align: -1px;
+}
+
+.small {
+  width: 0.6875rem;
+  fill: var(--sakura);
+  stroke: var(--beni);
+  stroke-width: 1.6;
+}

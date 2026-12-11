@@ -1,0 +1,63 @@
+.close {
+  position: absolute;
+  top: calc(0.75rem + env(safe-area-inset-top));
+  right: 0.625rem;
+}
+
+/* The entries are lines on the door, not keys: each one is ruled off with a hairline. */
+.items {
+  display: flex;
+  flex-direction: column;
+}
+
+.items > button {
+  padding: 1rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--sumi-4);
+  background: none;
+  color: var(--sumi-1);
+  font: 600 0.9375rem / 1 var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+/* What an entry holds stands at the end of its line, quieter than its name. */
+.items > button {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.items > button > span {
+  color: var(--sumi-3);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin: 1rem 0 0;
+  color: var(--sumi-3);
+  font-size: 0.8125rem;
+}
+
+/* The code sits at the foot of the menu, out of the way but easy to find. */
+.code {
+  display: flex;
+  flex-direction: column;
+  margin: auto 0 0;
+  padding-top: 1rem;
+  color: var(--sumi-3);
+  font-size: 0.8125rem;
+}
+
+.code > span {
+  color: var(--sumi-1);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  user-select: all;
+}

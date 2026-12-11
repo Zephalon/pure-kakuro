@@ -1,0 +1,132 @@
+/*
+ * Design tokens of the "sun under the sheet" look (docs/konzepte/layoutkonzept.html):
+ * a sheet of paper on still water, ink in five dilutions, one vermilion disc.
+ * Every token is defined once; light-dark() picks the day or the night value.
+ */
+
+/* Animatable custom properties: the selection frame is drawn, the ink soaks in. */
+@property --draw {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 360deg;
+}
+
+@property --soak {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 170%;
+}
+
+:root {
+  /* Night applies when chosen in the settings, or by device preference unless day was chosen. */
+  color-scheme: light dark;
+
+  /* Surfaces: the water (lighter towards the top), the paper, and the paper in light. */
+  --page: light-dark(#f4f5f0, #0c0e14);
+  --ground: light-dark(#e7e9e3, #11131b);
+  --washi: light-dark(#fcfcf8, #2b2a2f);
+  --light: light-dark(#fde6eb, #453a3c);
+  --glow: light-dark(#f8c6d2, #644450);
+
+  /* Ink in five dilutions: text, deep ink, secondary text, lines, hairlines. */
+  --sumi-1: light-dark(#171a24, #efede6);
+  --sumi-2: light-dark(#272c3c, #07080c);
+  --sumi-3: light-dark(#596071, #a5aab8);
+  --sumi-4: light-dark(#a7acb7, #5a5f6f);
+  --sumi-5: light-dark(#d9dbdb, #2d313e);
+  --on-ink: light-dark(#f4f3ed, #cfd1d8);
+
+  /* Blossom (surfaces only), its dark tone for lines, and the seal red for corrections. */
+  --sakura: light-dark(#f5bfcb, #f3b4c2);
+  --beni: light-dark(#bd3d66, #f59db3);
+  --shu: light-dark(#d4381f, #ff7658);
+  --on-shu: light-dark(#fff8f0, #210f0a);
+  /* Indigo for handwritten notes: readable on paper and on the ink ground alike. */
+  --ai: light-dark(#5b7fd6, #8fb0ff);
+
+  /* The disc under the sheet, and the dark plate that keeps thin ink dark where no disc shows. */
+  --disc: light-dark(#e2492d, #c4361e);
+  --halo: light-dark(#e2492d2e, #c4361e3d);
+  --plate: light-dark(#1f2333, #040508);
+  /* Thin ink: block cells let the water show through; thinner still once the puzzle is solved. */
+  --ink-ground: light-dark(#272c3c94, #07080cbd);
+  --ink-ground-thin: light-dark(#272c3c3d, #07080c6b);
+  --washi-lit: light-dark(#fcfcf8de, #2b2a2fc4);
+  --wash-tint: light-dark(#fff, #ffffff4d);
+  --ring: light-dark(#59607133, #a5aab82b);
+  --koi-light: light-dark(#fbfaf5, #ece9df);
+  --koi-dark: light-dark(#1a1d28, #0b0c12);
+  --koi-line: light-dark(#1a1d28b8, #ece9df8c);
+
+  /* Frosted washi for everything that lies above the sheet. */
+  --glass: light-dark(#f6f7f2a8, #151722a8);
+  --glass-edge: light-dark(#ffffffb8, #ffffff1f);
+
+  /* Shadows and passing light. Light always comes from the top right. */
+  --shade: light-dark(#1b203026, #00000080);
+  --shade-deep: light-dark(#1b203047, #000000b3);
+  --veil: light-dark(#171a2459, #000000a6);
+  --ink-bloom: light-dark(#171a2438, #efede62e);
+  --gleam: light-dark(#ffffffc7, #ffe6c338);
+  --shadow-key: -1px 1px 0 var(--shade), -3px 5px 9px var(--shade);
+  --shadow-sheet: -1px 1px 0 var(--shade), -7px 12px 26px var(--shade);
+
+  /* One continuous ink wash: soft clouds, used as a mask over the ink ground of the whole board. */
+  --wash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .011' numOctaves='4' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .85 0 0 0 -.3'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23f)'/%3E%3C/svg%3E");
+  /* Fine paper grain. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .16 0 0 0 -.05'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23g)'/%3E%3C/svg%3E");
+
+  --radius-board: 3px;
+  --radius-control: 7px;
+  --radius-panel: 14px;
+  --cell-max: 4.5rem;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--sumi-1);
+  font: 400 1rem / 1.5 var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--beni);
+  outline-offset: 2px;
+}
+
+@page {
+  size: A4;
+  margin: 1.5cm;
+}
+
+@media print {
+  html,
+  body {
+    height: auto;
+    background: #fff;
+  }
+}

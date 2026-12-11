@@ -1,0 +1,98 @@
+"use client";
+
+import { useRef, type CSSProperties, type Dispatch } from "react";
+import { DIGITS } from "@/engine/combinations";
+import type { GameAction, GameState } from "@/game/state";
+import { useI18n } from "@/i18n/I18nProvider";
+import controls from "./controls.module.css";
+import { buzz, LONG_PRESS_MS } from "./gestures";
+import { Icon, type IconName } from "./Icon";
+import styles from "./InputPanel.module.css";
+
+interface DigitKeyProps {
+  digit: number;
+  disabled: boolean;
+  /** `asNote` is true for a long press, which notes the digit whatever the mode. */
+  onEnter: (asNote?: boolean) => void;
+}
+
+function DigitKey({ digit, disabled, onEnter }: DigitKeyProps) {
+  const timer = useRef<number | undefined>(undefined);
+  const longPressed = useRef(false);
+  const cancel = () => window.clearTimeout(timer.current);
+
+  return (
+    <button
+      type="button"
+      className={`${controls.button} ${styles.digit}`}
+      disabled={disabled}
+      onPointerDown={() => {
+        longPressed.current = false;
+        timer.current = window.setTimeout(() => {
+          longPressed.current = true;
+          buzz();
+          onEnter(true);
+        }, LONG_PRESS_MS);
+      }}
+      onPointerUp={cancel}
+      onPointerLeave={cancel}
+      onPointerCancel={cancel}
+      onContextMenu={(event) => event.preventDefault()}
+      onClick={() => {
+        // The click that ends a long press has already been handled.
+        if (!longPressed.current) onEnter();
+        longPressed.current = false;
+      }}
+    >
+      {/* In note mode the digit moves to the place it takes in a cell's 3 × 3 note grid. */}
+      <span style={{ "--cx": (digit - 1) % 3, "--cy": Math.floor((digit - 1) / 3) } as CSSProperties}>{digit}</span>
+    </button>
+  );
+}
+
+interface Props {
+  game: GameState;
+  dispatch: Dispatch<GameAction>;
+}
+
+/** Tools and digit keys. Every digit is always available; the app does not rule any out. */
+export function InputPanel({ game, dispatch }: Props) {
+  const { t } = useI18n();
+  const tools = [
+    { label: t.undo, icon: "undo", action: { type: "undo" }, disabled: game.undo.length === 0 },
+    { label: t.redo, icon: "redo", action: { type: "redo" }, disabled: game.redo.length === 0 },
+    { label: t.erase, action: { type: "erase" } },
+    { label: t.notes, action: { type: "toggleNoteMode" }, pressed: game.noteMode },
+  ] satisfies { label: string; icon?: IconName; action: GameAction; disabled?: boolean; pressed?: boolean }[];
+
+  return (
+    <div className={styles.panel}>
+      <div className={styles.tools}>
+        {tools.map(({ label, icon, action, disabled, pressed }) => (
+          <button
+            key={label}
+            type="button"
+            className={controls.button}
+            // A key that shows a sign instead of its word still needs the word.
+            {...(icon && { "aria-label": label, title: label })}
+            aria-pressed={pressed}
+            disabled={game.solved || disabled}
+            onClick={() => dispatch(action)}
+          >
+            {icon ? <Icon name={icon} /> : label}
+          </button>
+        ))}
+      </div>
+      <div className={styles.digits} role="group" aria-label={t.digits} data-notes={game.noteMode || undefined}>
+        {DIGITS.map((digit) => (
+          <DigitKey
+            key={digit}
+            digit={digit}
+            disabled={game.solved}
+            onEnter={(asNote) => dispatch({ type: "digit", digit, asNote })}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}

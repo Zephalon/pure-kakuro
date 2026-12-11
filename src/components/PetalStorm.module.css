@@ -1,0 +1,53 @@
+.storm {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.storm i {
+  position: absolute;
+  top: -30px;
+  left: var(--x);
+  width: calc(15px * var(--s));
+  animation: fall var(--t) var(--dl) cubic-bezier(0.35, 0.05, 0.6, 1) both;
+}
+
+.petal {
+  display: block;
+  width: 100%;
+  fill: var(--sakura);
+  /* Five swings outlast the longest fall, then the petal rests. */
+  animation: sway 1.3s ease-in-out 5 alternate;
+}
+
+@keyframes fall {
+  from {
+    transform: translate3d(0, 0, 0) rotate(0);
+    opacity: 0;
+  }
+  8%,
+  85% {
+    opacity: 1;
+  }
+  to {
+    transform: translate3d(var(--dx), calc(100vh + 40px), 0) rotate(var(--r));
+    opacity: 0;
+  }
+}
+
+@keyframes sway {
+  from {
+    transform: translateX(-9px) rotateY(0);
+  }
+  to {
+    transform: translateX(9px) rotateY(70deg);
+  }
+}
+
+/* A storm that is over leaves nothing behind; without motion it never starts. */
+@media (prefers-reduced-motion: reduce) {
+  .storm {
+    display: none;
+  }
+}

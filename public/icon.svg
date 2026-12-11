@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <clipPath id="shape"><rect width="512" height="512" rx="96"/></clipPath>
+    <linearGradient id="night" x2="0" y2="1"><stop stop-color="#1b1f2e"/><stop offset="1" stop-color="#0c0e14"/></linearGradient>
+    <radialGradient id="halo"><stop offset=".6" stop-color="#e2492d" stop-opacity=".42"/><stop offset="1" stop-color="#e2492d" stop-opacity="0"/></radialGradient>
+    <filter id="brush" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency=".011" numOctaves="2" seed="8" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="14" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="rough" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="2" seed="3" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="7" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <!-- The disc at night, with the character of the seal written on it. Everything that matters stays inside the maskable safe zone. -->
+  <g clip-path="url(#shape)">
+    <rect width="512" height="512" fill="url(#night)"/>
+    <circle cx="256" cy="256" r="252" fill="url(#halo)"/>
+    <circle cx="256" cy="256" r="166" fill="#d4381f" filter="url(#brush)"/>
+    <!-- The filter sits on the outer group: on the scaled path it would displace in the path's own units. -->
+    <g filter="url(#rough)">
+      <path transform="translate(256 256) scale(10.4) translate(-11.9 -12.2)" fill="none" stroke="#fff8f0" stroke-width="1.75" stroke-linecap="square"
+        d="M11 4.1 5.4 5.8M3.6 9.5H12.6M8.1 5V20.3M7.7 10.2C6.9 12.6 5.6 14.4 3.6 16M8.7 11.3C9.8 12.5 10.9 13.4 12.4 14.2M15 9.2V18.2H20.2V9.2Z"/>
+    </g>
+  </g>
+</svg>

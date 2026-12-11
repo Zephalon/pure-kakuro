@@ -1,0 +1,415 @@
+/*
+ * The leaf holds the sheet in its place: as wide as the space allows, but never
+ * so wide that the board grows taller than the height its surroundings grant.
+ * It must not become a stacking context, because its two layers take the scene
+ * between them: the plate lies below it, the frame with the cells above.
+ */
+.leaf {
+  display: grid;
+  flex: none;
+  width: min(
+    100%,
+    calc(var(--cell-max) * var(--cols)),
+    calc(var(--board-available-height, 100vh) * var(--cols) / var(--rows))
+  );
+}
+
+.leaf > * {
+  grid-area: 1 / 1;
+  transform-origin: 0 0;
+}
+
+/* Zooming moves and scales frame and plate alike (see useBoardView). */
+.leaf > [data-animated="true"] {
+  transition: transform 0.2s ease-out;
+}
+
+/* The dark ground that keeps thin ink dark wherever no disc shows through. */
+.plate {
+  position: relative;
+  z-index: 0;
+  border-radius: var(--radius-board);
+  background: var(--plate);
+  box-shadow: var(--shadow-sheet);
+}
+
+/* The frame is the size container, so cells can scale their type with the board. */
+.frame {
+  position: relative;
+  z-index: 2;
+  container-type: inline-size;
+}
+
+/* Handwritten notes lie on top of the cells and let every tap through. */
+.ink {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke: var(--ai);
+  stroke-width: 0.045;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The grid is paper; everything between and around the cells is one ground of thin ink. */
+.board {
+  --cell: calc(100cqw / var(--cols));
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  gap: 1px;
+  padding: 1px;
+  border-radius: var(--radius-board);
+  background: var(--ink-ground);
+  overflow: hidden;
+}
+
+/* Soft clouds in the ink, one wash across the whole board. */
+.board::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--wash-tint);
+  mask: var(--wash) 0 0 / 100% 100%;
+  pointer-events: none;
+}
+
+.cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--washi);
+  color: var(--sumi-1);
+  /* Written: what the player enters is set in the display face. */
+  font: 700 calc(var(--cell) * 0.6) / 1 var(--font-display);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+button.cell {
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  /* The selection frame is the feedback; the browser's tap flash would cover it. */
+  -webkit-tap-highlight-color: transparent;
+}
+
+button.cell:focus-visible {
+  outline-offset: -3px;
+  z-index: 1;
+}
+
+/* Light shows what the player is looking at: both sums of the selected cell. */
+.highlighted {
+  background: var(--light);
+}
+
+.selected {
+  z-index: 1;
+  background: var(--glow);
+}
+
+/* The frame of the selected cell is drawn in one stroke. */
+.selected::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: calc(var(--cell) * 0.065) solid var(--beni);
+  border-radius: 2px;
+  mask: conic-gradient(from -45deg, #000 var(--draw), #0000 0);
+  animation: draw 0.24s ease-out;
+}
+
+@keyframes draw {
+  from {
+    --draw: 0deg;
+  }
+}
+
+/* Light travels from the selected cell along both sums. */
+.highlighted,
+.selected {
+  animation: light 0.3s ease-out both;
+  animation-delay: calc(var(--d, 0) * 22ms);
+}
+
+@keyframes light {
+  from {
+    background: var(--washi);
+  }
+}
+
+/* A digit is a dab of ink: it lands slightly too big and soft, then the ink settles into the paper. */
+.fresh .digit {
+  animation: dab 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes dab {
+  from {
+    transform: scale(1.28);
+    filter: blur(3px);
+    opacity: 0;
+  }
+}
+
+/* The bloom belongs to the cell, not to the digit: an animated digit would shrink it to its own box. */
+.fresh:not(.wrong)::before,
+.drop {
+  content: "";
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.fresh:not(.wrong)::before {
+  background: radial-gradient(closest-side, var(--ink-bloom), transparent);
+  animation: bloom 0.55s ease-out both;
+}
+
+@keyframes bloom {
+  from {
+    transform: scale(0.2);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.1);
+    opacity: 0;
+  }
+}
+
+/* Erasing leaves a drop of water that spreads and dries. */
+.drop {
+  inset: 26%;
+  border: 1.5px solid var(--sumi-4);
+  animation: spread 0.34s ease-out both;
+}
+
+@keyframes spread {
+  from {
+    transform: scale(0.3);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+}
+
+/* Printed: a digit the app filled in is set in the body face and keeps its petal. */
+.hint {
+  font: 600 0.88em / 1 var(--font-body);
+}
+
+.petal {
+  position: absolute;
+  top: 7%;
+  right: 7%;
+  width: 24%;
+  fill: var(--sakura);
+  stroke: var(--beni);
+  stroke-width: 1.6;
+}
+
+/* A hint arrives as a petal; the digit follows once it has landed. */
+.fresh .petal {
+  animation: land 0.7s cubic-bezier(0.3, 0.6, 0.3, 1) both;
+}
+
+.fresh .hint {
+  animation-delay: 0.5s;
+  animation-fill-mode: both;
+}
+
+@keyframes land {
+  from {
+    transform: translate(-150%, -330%) rotate(-150deg);
+    opacity: 0;
+  }
+}
+
+/* A wrong entry is corrected the way a teacher does: red, with a stroke underneath. */
+.wrong {
+  color: var(--shu);
+}
+
+.wrong::before {
+  content: "";
+  position: absolute;
+  right: 24%;
+  bottom: 11%;
+  left: 24%;
+  height: calc(var(--cell) * 0.055);
+  border-radius: 2px;
+  background: var(--shu);
+  transform-origin: 0 50%;
+  animation: strike 0.22s ease-out both;
+  animation-delay: calc(var(--x, 0) * 55ms + 140ms);
+}
+
+@keyframes strike {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Checking sends a wash across the sheet; solving, a band of light. */
+.board:is([data-checked], [data-solved])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background-size: 320% 100%;
+  pointer-events: none;
+  animation: sweep 0.65s ease-out both;
+}
+
+.board[data-checked]::after {
+  background-image: linear-gradient(100deg, transparent 36%, var(--ink-bloom) 50%, transparent 64%);
+}
+
+.board[data-solved]::after {
+  background-image: linear-gradient(105deg, transparent 35%, var(--gleam) 50%, transparent 65%);
+  animation-duration: 1.4s;
+  animation-timing-function: ease-in-out;
+}
+
+@keyframes sweep {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+/* Solved: the ink thins out and the paper lets light through, so the disc shines through the whole grid. */
+.board[data-solved] {
+  background-color: var(--ink-ground-thin);
+  transition: background-color 1.6s 0.4s;
+}
+
+.board[data-solved] .cell:not(.block) {
+  background-color: var(--washi-lit);
+  transition: background-color 1.6s 0.4s;
+}
+
+
+/* A new sheet surfaces from the water, plate and frame in step; then the ink soaks in from the top left. */
+.live > * {
+  animation: surface 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes surface {
+  from {
+    translate: 0 0.75rem;
+    filter: blur(7px);
+    opacity: 0;
+  }
+}
+
+.live .board:not([data-settled]) {
+  mask: radial-gradient(circle at 0 0, #000 calc(var(--soak) - 26%), #0000 var(--soak));
+  animation: soak 1.1s 0.2s cubic-bezier(0.3, 0.5, 0.4, 1) both;
+}
+
+@keyframes soak {
+  from {
+    --soak: 0%;
+  }
+}
+
+/*
+ * Full but wrong: a cloud passes over the sheet, nothing else. It is an
+ * animation of the board, not of the frame, whose own one would start again.
+ */
+.frame[data-cloud] .board.board {
+  animation: cloud 1.5s ease-in-out;
+}
+
+@keyframes cloud {
+  50% {
+    filter: brightness(0.92);
+  }
+}
+
+/* Pencil marks keep a fixed 3 × 3 place per digit. They are small, so they use the body face. */
+.notes {
+  position: absolute;
+  inset: 8%;
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  place-items: center;
+  color: var(--sumi-3);
+  font: 500 calc(var(--cell) * 0.2) / 1 var(--font-body);
+}
+
+/* Block cells are holes in the paper grid: neighbours merge into one ink ground. Print gives them a tone of their own. */
+.block {
+  background: var(--block-bg, none);
+  color: var(--on-ink);
+  font-family: var(--font-body);
+}
+
+/* The diagonal that splits a clue cell is a brush stroke: it starts broad at the top left and runs out thin. */
+.clue::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--clue-line, var(--on-ink));
+  opacity: 0.42;
+  clip-path: polygon(0 0, 6% 0, 100% 97.5%, 100% 100%, 97.5% 100%, 0 6%);
+}
+
+.across,
+.down {
+  position: absolute;
+  font-size: calc(var(--cell) * 0.28);
+  font-weight: 600;
+  transition: opacity 0.4s;
+}
+
+/* A fulfilled sum fades like thinned ink. */
+.completed {
+  opacity: 0.4;
+}
+
+.tappable {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.across {
+  top: 11%;
+  right: 10%;
+}
+
+.down {
+  bottom: 11%;
+  left: 10%;
+}
+
+/* Without motion, and on paper, everything is simply there. */
+@media (prefers-reduced-motion: reduce), print {
+  .leaf *,
+  .leaf *::before,
+  .leaf *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .live .board:not([data-settled]) {
+    mask: none;
+  }
+}

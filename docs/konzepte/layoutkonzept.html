@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pure Kakuro Layoutkonzept</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&family=Shippori+Mincho:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one reading column on paper; mockups break out to full width.
+   The app mock has three depths: water (disc, rings, koi), the sheet (opaque cells, thin ink), frosted glass (bar, tray, slips, door, dialog). */
+@property --draw{syntax:"<angle>";inherits:false;initial-value:360deg}
+@property --soak{syntax:"<percentage>";inherits:false;initial-value:170%}
+:root{
+  color-scheme:light dark;
+  /* Surfaces: the table, the sheet, and the sheet in light */
+  --page:light-dark(#f4f5f0,#0c0e14);
+  --ground:light-dark(#e7e9e3,#11131b);
+  --washi:light-dark(#fcfcf8,#2b2a2f);
+  --light:light-dark(#fde6eb,#453a3c);
+  --glow:light-dark(#f8c6d2,#644450);
+  /* The disc under the sheet, and the dark plate that keeps thin ink dark where no disc shows */
+  --disc:light-dark(#e2492d,#c4361e);
+  --halo:light-dark(#e2492d2e,#c4361e3d);
+  --plate:light-dark(#1f2333,#040508);
+  /* Thin ink: the block cells let the water show through; thinner still once the puzzle is solved */
+  --ink:light-dark(#272c3c94,#07080cbd);
+  --ink-thin:light-dark(#272c3c3d,#07080c6b);
+  --washi-lit:light-dark(#fcfcf8de,#2b2a2fc4);
+  --wash-tint:light-dark(#fff,#ffffff4d);
+  /* Frosted washi for everything that lies above the sheet */
+  --glass:light-dark(#f6f7f2a8,#151722a8);
+  --glass-edge:light-dark(#ffffffb8,#ffffff1f);
+  --frost:blur(16px) saturate(1.7);
+  --ring:light-dark(#59607133,#a5aab82b);
+  --koi-w:light-dark(#fbfaf5,#ece9df);
+  --koi-k:light-dark(#1a1d28,#0b0c12);
+  --koi-line:light-dark(#1a1d28b8,#ece9df8c);
+  /* Ink in five dilutions */
+  --sumi-1:light-dark(#171a24,#efede6);
+  --sumi-2:light-dark(#272c3c,#07080c);
+  --sumi-3:light-dark(#596071,#a5aab8);
+  --sumi-4:light-dark(#a7acb7,#5a5f6f);
+  --sumi-5:light-dark(#d9dbdb,#2d313e);
+  --on-ink:light-dark(#f4f3ed,#cfd1d8);
+  /* Blossom (surface), its dark tone for lines and type, and the seal red */
+  --sakura:light-dark(#f5bfcb,#f3b4c2);
+  --beni:light-dark(#bd3d66,#f59db3);
+  --shu:light-dark(#d4381f,#ff7658);
+  --on-shu:light-dark(#fff8f0,#210f0a);
+  /* Indigo for handwritten notes: readable on paper and on the ink ground alike */
+  --ai:light-dark(#5b7fd6,#8fb0ff);
+  /* Shadows and light effects */
+  --shade:light-dark(#1b203026,#00000080);
+  --shade-deep:light-dark(#1b203047,#000000b3);
+  --veil:light-dark(#171a2459,#000000a6);
+  --ink-bloom:light-dark(#171a2438,#efede62e);
+  --gleam:light-dark(#ffffffc7,#ffe6c338);
+  --display:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",Georgia,serif;
+  --body:"Schibsted Grotesk","Helvetica Neue",Arial,sans-serif;
+  /* One continuous ink wash: soft clouds, used as a mask over the ink ground and stretched across the whole board */
+  --wash:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .011' numOctaves='4' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .85 0 0 0 -.3'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23f)'/%3E%3C/svg%3E");
+  /* Fine paper grain */
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .16 0 0 0 -.05'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--grain),var(--page);color:var(--sumi-1);font:400 17px/1.55 var(--body);-webkit-font-smoothing:antialiased}
+main{max-width:1080px;margin:0 auto;overflow-x:clip;padding:48px 20px 96px;display:flex;flex-direction:column;gap:64px}
+section,header{display:flex;flex-direction:column;gap:18px;position:relative}
+h1,h2{font-family:var(--display);font-weight:700;text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(38px,7vw,68px)}
+h2{font-size:clamp(25px,3.4vw,33px)}
+h3{font:600 17px/1.3 var(--body);margin:0}
+p,ul,ol{margin:0;max-width:66ch}
+p,li{text-wrap:pretty}
+ul,ol{padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+a{color:var(--beni)}
+:focus-visible{outline:2px solid var(--beni);outline-offset:2px}
+.lead{font-size:20px;color:var(--sumi-3)}
+.kicker{font:600 13px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--beni)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:620px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 14px 10px 0;border-bottom:1px solid var(--sumi-5)}
+th{font-weight:600;color:var(--sumi-3);font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+td:first-child{font-weight:600;white-space:nowrap}
+code{font:500 .88em ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--sumi-5);padding:1px 5px;border-radius:3px}
+.note{border-left:3px solid var(--beni);padding:4px 0 4px 14px;color:var(--sumi-3);font-size:15px}
+.rules{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:22px 32px;max-width:none}
+.rules li{display:flex;flex-direction:column;gap:4px;border-top:2px solid var(--sumi-1);padding-top:10px}
+.rules p{font-size:15px;color:var(--sumi-3)}
+figure{margin:0;display:flex;flex-direction:column;gap:10px;max-width:100%}
+figcaption{font-size:14px;color:var(--sumi-3);max-width:60ch}
+
+/* Hero: the disc, crossed by an ink branch */
+.hero{padding:36px min(43%,450px) 0 0;min-height:360px;justify-content:center}
+.hero-art{position:absolute;top:0;right:-10px;width:min(40%,400px);aspect-ratio:1;pointer-events:none}
+.hero-art .sun{--sun:80%;left:16%;top:8%}
+.hero-art svg{position:absolute;top:10%;right:-3%;width:108%;color:var(--sumi-1);transform-origin:100% 0;animation:breeze 15s ease-in-out infinite alternate}
+@keyframes breeze{from{transform:rotate(-1.1deg) translateY(0)}to{transform:rotate(1.3deg) translateY(5px)}}
+@media (max-width:700px){.hero{padding:54vw 0 0}.hero-art{top:-24px;right:-6vw;width:60vw}}
+
+/* Segmented control and plain buttons of the concept page itself */
+.seg{display:inline-flex;border:1px solid var(--sumi-4);border-radius:8px;overflow:hidden;width:max-content;max-width:100%}
+.seg button,.btn{font:600 14px/1 var(--body);color:var(--sumi-1);background:none;border:0;padding:10px 14px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--sumi-1);color:var(--page)}
+.btn{border:1px solid var(--sumi-4);border-radius:8px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+/* ---------- Seal ---------- */
+.seal{flex:none;display:inline-grid;place-items:center;width:1.5em;height:1.5em;background:var(--shu);color:var(--on-shu);font:700 1em/1 var(--display);border-radius:16%;filter:url(#rough);transform:rotate(-3deg)}
+.seal>span{font-size:.92em;transform:translateY(-4%)}
+
+/* ---------- Board ---------- */
+/* The leaf must not create a stacking context: its plate lies below the scene, its sheet above it */
+.leaf{position:relative;width:100%}
+.plate{position:absolute;inset:0;z-index:0;background:var(--plate);border-radius:3px;box-shadow:-1px 1px 0 var(--shade),-7px 12px 26px var(--shade)}
+.sheet{position:relative;z-index:2;container-type:inline-size;width:100%}
+.board{--cell:calc(100cqw / var(--n));position:relative;display:grid;grid-template-columns:repeat(var(--n),1fr);gap:1px;padding:1px;background:var(--ink);border-radius:3px}
+.board::before{content:"";position:absolute;inset:0;background:var(--wash-tint);mask:var(--wash) 0 0/100% 100%;pointer-events:none}
+.c{position:relative;display:grid;place-items:center;aspect-ratio:1;min-width:0;margin:0;padding:0;border:0;border-radius:0;background:var(--washi);color:var(--sumi-1);font:700 calc(var(--cell)*.6)/1 var(--display);font-variant-numeric:tabular-nums lining-nums}
+button.c{cursor:pointer;-webkit-tap-highlight-color:transparent}
+/* Block cells are holes in the paper grid: neighbours merge into one ink ground, thin enough to let the water show */
+.c.b{background:none;color:var(--on-ink);font-family:var(--body)}
+/* The diagonal is a brush stroke: it starts broad at the top left and runs out thin */
+.c.clue::before{content:"";position:absolute;inset:0;background:var(--on-ink);opacity:.42;clip-path:polygon(0 0,6% 0,100% 97.5%,100% 100%,97.5% 100%,0 6%)}
+.cr,.cd{position:absolute;font:600 calc(var(--cell)*.28)/1 var(--body)}
+.cr{top:11%;right:10%}
+.cd{bottom:11%;left:10%}
+.c.run{background:var(--light)}
+.c.sel{background:var(--glow);z-index:1}
+.c.sel::after{content:"";position:absolute;inset:0;border:calc(var(--cell)*.065) solid var(--beni);border-radius:2px;mask:conic-gradient(from -45deg,#000 var(--draw),#0000 0)}
+.c.err{color:var(--shu)}
+.c.err::before{content:"";position:absolute;left:24%;right:24%;bottom:11%;height:calc(var(--cell)*.055);border-radius:2px;background:var(--shu);transform-origin:0 50%}
+.c.h .v{font:600 .88em/1 var(--body)}
+.hp{position:absolute;top:7%;right:7%;width:24%;fill:var(--sakura);stroke:var(--beni);stroke-width:1.6}
+.nt{position:absolute;inset:8%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);place-items:center;font:500 calc(var(--cell)*.2)/1 var(--body);color:var(--sumi-3)}
+.nt i{font-style:normal}
+
+.ink{position:absolute;inset:0;z-index:2;width:100%;height:100%;overflow:visible;pointer-events:none;fill:none;stroke:var(--ai);stroke-width:.05;stroke-linecap:round;stroke-linejoin:round}
+.app[data-drawing] .ink{pointer-events:auto;cursor:crosshair;touch-action:none}
+
+/* ---------- Motion ---------- */
+/* A fresh pen stroke is wet for a moment, then dries to its final width */
+.ink .wet{animation:dry .4s ease-out}
+@keyframes dry{from{stroke-width:.085;opacity:.7}}
+/* Light travels from the selected cell along both sums */
+.c.lit{animation:light .3s ease-out both;animation-delay:calc(var(--d)*22ms)}
+@keyframes light{from{background:var(--washi)}}
+.c.sel.lit::after{animation:draw .24s ease-out}
+@keyframes draw{from{--draw:0deg}}
+/* A digit is a dab of ink: it lands slightly too big and soft, then the ink settles */
+.c.new .v{animation:dab .2s cubic-bezier(.2,.8,.2,1)}
+@keyframes dab{from{transform:scale(1.28);filter:blur(3px);opacity:0}}
+.c.new::before,.c.gone::before{content:"";position:absolute;inset:4%;border-radius:50%;pointer-events:none}
+.c.new::before{background:radial-gradient(closest-side,var(--ink-bloom),transparent);animation:bloom .55s ease-out both}
+@keyframes bloom{from{transform:scale(.2);opacity:1}to{transform:scale(1.1);opacity:0}}
+/* Erasing leaves a drop of water that spreads and dries */
+.c.gone::before{inset:26%;border:1.5px solid var(--sumi-4);animation:drop .34s ease-out both}
+@keyframes drop{from{transform:scale(.3);opacity:.9}to{transform:scale(1.55);opacity:0}}
+/* Checking: a wash passes over the sheet, then wrong entries get their red stroke column by column */
+.board.checking::after,.board.solved::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;background-size:320% 100%;animation:sweep .65s ease-out both}
+.board.checking::after{background-image:linear-gradient(100deg,transparent 36%,var(--ink-bloom) 50%,transparent 64%)}
+.board.solved::after{background-image:linear-gradient(105deg,transparent 35%,var(--gleam) 50%,transparent 65%);animation-duration:1.4s;animation-timing-function:ease-in-out}
+@keyframes sweep{from{background-position:100% 0}to{background-position:0 0}}
+.board.checking .c.err::before{animation:strike .22s ease-out both;animation-delay:calc(var(--x)*55ms + 140ms)}
+@keyframes strike{from{transform:scaleX(0)}}
+/* A hint arrives as a petal; the digit follows once it has landed */
+.c.hintnow .hp{animation:land .7s cubic-bezier(.3,.6,.3,1) both}
+@keyframes land{from{transform:translate(-150%,-330%) rotate(-150deg);opacity:0}}
+.c.hintnow .v{animation:dab .2s .5s both}
+/* Full but wrong: a cloud passes, nothing else */
+.sheet.cloud{animation:cloud 1.5s ease-in-out}
+@keyframes cloud{50%{filter:brightness(.92)}}
+/* Solved: the ink thins out and the paper lets light through, so the disc shines through the whole grid */
+.board.solved{background-color:var(--ink-thin);transition:background-color 1.6s .4s}
+.board.solved .c:not(.b){background-color:var(--washi-lit);transition:background-color 1.6s .4s}
+/* A new sheet surfaces from the water (plate and sheet in step), then the ink soaks in from the top left */
+.surface{animation:surface .8s cubic-bezier(.2,.7,.2,1) both}
+@keyframes surface{from{opacity:0;transform:scale(.93);filter:blur(7px)}}
+.sheet.surface .board{mask:radial-gradient(circle at 0 0,#000 calc(var(--soak) - 26%),#0000 var(--soak));animation:soak 1.1s .2s cubic-bezier(.3,.5,.4,1) both}
+@keyframes soak{from{--soak:0%}}
+.stamp{animation:stamp .26s cubic-bezier(.3,1.5,.5,1) .5s both}
+@keyframes stamp{from{transform:scale(1.9) rotate(-12deg);opacity:0}}
+
+/* ---------- Scene: what lies under the sheet ---------- */
+.scene{position:absolute;inset:0;z-index:1;overflow:hidden;container-type:size;pointer-events:none}
+/* The pool is a point: the disc's centre. --p (0 to 1) is how full the sheet is, --px/--py a slight parallax. */
+.pool{position:absolute;left:var(--sx,62%);top:var(--sy,79%);width:0;height:0;translate:calc(var(--px,0)*10px) calc(var(--p,0)*var(--rise,-45cqh) + var(--py,0)*10px);transition:translate 1.3s cubic-bezier(.25,.7,.2,1)}
+.pool::before{content:"";position:absolute;inset:calc(var(--sun,62cqw)*-.78);border-radius:50%;background:radial-gradient(closest-side,var(--halo) 62%,#0000)}
+.sun{position:absolute;left:calc(var(--sun,62cqw)/-2);top:calc(var(--sun,62cqw)/-2);width:var(--sun,62cqw);aspect-ratio:1;border-radius:50%;background:var(--grain),var(--disc);filter:url(#brush)}
+.rings{position:absolute;inset:calc(var(--sun,62cqw)*-1.25);border-radius:50%;background:repeating-radial-gradient(circle,#0000 0 13px,var(--ring) 13px 14px);mask:radial-gradient(closest-side,#0000 40%,#000 47%,#0000 97%)}
+.mist{position:absolute;inset:auto 0 0;height:16%;background:linear-gradient(#0000,var(--ground))}
+/* Two koi circle the disc, each at its own pace, so they meet and part; each drifts in and out on its own beat */
+.kois{position:absolute;inset:0;transition:opacity .7s,scale .7s}
+.orbit{position:absolute;inset:0;rotate:112deg;animation:orbit 36s linear infinite}
+.orbit.kuro{rotate:48deg;animation-duration:47s}
+@keyframes orbit{to{transform:rotate(360deg)}}
+.koi{position:absolute;left:-7.2cqw;top:-14cqw;width:14.4cqw;overflow:visible;rotate:180deg;translate:30cqw 0;stroke:var(--koi-line);stroke-width:1.2;stroke-linejoin:round;fill:var(--koi-w);animation:roam 17s ease-in-out infinite alternate,wiggle 1.1s ease-in-out infinite alternate}
+.kuro .koi{fill:var(--koi-k);animation-duration:23s,1.3s;animation-direction:alternate-reverse,alternate}
+@keyframes roam{from{translate:24cqw 0}to{translate:35cqw 0}}
+@keyframes wiggle{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+.koi .fin{fill-opacity:.55}
+.koi .tail{transform-origin:36px 96px;animation:wag .55s ease-in-out infinite alternate}
+@keyframes wag{from{transform:rotate(-15deg)}to{transform:rotate(15deg)}}
+.koi .spine{fill:none;stroke-width:1.4}
+.koi .spot{fill:var(--disc);stroke:none}
+.koi .eye{fill:var(--koi-line);stroke:none}
+.kuro .eye{fill:var(--koi-w)}
+.kuro .spine{stroke:var(--koi-w);stroke-opacity:.45}
+/* While the player is working on a cell the koi are gone and their animation rests */
+.calc .kois{opacity:0;scale:.9}
+.calc :is(.orbit,.koi,.tail){animation-play-state:paused}
+/* A tap beside the sheet sends rings across the water */
+.ripple{position:absolute;width:0;height:0}
+.ripple i{position:absolute;inset:-70px;border:1px solid var(--sumi-3);border-radius:50%;animation:ripple 1.3s ease-out both;animation-delay:calc(var(--k)*.17s)}
+@keyframes ripple{from{transform:scale(.08);opacity:.75}to{transform:scale(1);opacity:0}}
+
+/* ---------- App mock (phone): the sheet fills the screen, bar and tray lie on top ---------- */
+/* Frosted washi: what lies above the sheet lets the scene through as blurred colour */
+.a-bar,.dock,.slip,.door,.dialog{background:var(--grain),var(--glass);backdrop-filter:var(--frost);-webkit-backdrop-filter:var(--frost)}
+.proto{display:grid;grid-template-columns:auto minmax(0,1fr);gap:40px;align-items:start}
+@media (max-width:820px){.proto{grid-template-columns:minmax(0,1fr)}}
+.app{position:relative;isolation:isolate;overflow:hidden;width:390px;max-width:100%;height:716px;background:var(--grain),linear-gradient(var(--page),var(--ground));color:var(--sumi-1);font:400 15px/1.35 var(--body);border-radius:36px;border:1px solid var(--sumi-5)}
+.stage{position:absolute;inset:0;display:grid;place-items:center;padding:60px 16px 182px}
+.a-bar{position:absolute;inset:0 0 auto;z-index:3;display:flex;align-items:center;gap:8px;height:56px;padding:0 10px;box-shadow:inset 0 -1px 0 var(--glass-edge)}
+.icon-btn{flex:none;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:8px;background:none;color:var(--sumi-1);cursor:pointer}
+.icon-btn svg,.sketch svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.icon-btn[aria-pressed="true"]{background:var(--sumi-1);color:var(--washi)}
+.a-info{margin:0;max-width:none;font-size:13px;line-height:1.3;color:var(--sumi-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.branch{flex:1;min-width:0;position:relative;display:flex;align-items:center;height:40px}
+.twig{width:100%;height:34px}
+.twig path{fill:none;stroke:var(--sumi-2);stroke-linecap:round}
+:root[data-theme="dark"] .twig path{stroke:var(--sumi-3)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .twig path{stroke:var(--sumi-3)}}
+.bud{fill:var(--beni)}
+.bloom{fill:var(--sakura);stroke:var(--beni);stroke-width:2.4;transform-box:fill-box;transform-origin:center}
+.bloom.open{animation:open .6s cubic-bezier(.3,1.4,.5,1) both;animation-delay:calc(var(--k)*130ms + 500ms)}
+@keyframes open{from{transform:scale(0) rotate(-70deg)}}
+/* Fallen petals lie under the twig, on the lower edge of the bar */
+.fallen{position:absolute;right:4px;bottom:-9px;display:flex;align-items:center;gap:3px;font-size:12px;color:var(--sumi-3)}
+.fallen svg{width:11px;fill:var(--sakura);stroke:var(--beni);stroke-width:1.6}
+.fallen svg:nth-child(odd){transform:rotate(100deg)}
+.fallen svg:nth-child(even){transform:rotate(-140deg) translateY(2px)}
+.fallen svg.drop{animation:drift .8s cubic-bezier(.3,.5,.4,1) both}
+@keyframes drift{from{translate:14px -30px;rotate:-160deg;opacity:0}}
+/* Slips and tray lie over the lower edge of the stage */
+.a-bottom{position:absolute;inset:auto 8px 8px;z-index:3;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.a-bottom>*{pointer-events:auto}
+.a-float{display:flex;flex-direction:column;gap:6px}
+/* The tray keeps one height, whatever is asked for */
+.dock{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:14px;box-shadow:inset 0 1px 0 var(--glass-edge),-6px 10px 24px var(--shade)}
+.dock.rise{animation:rise .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{transform:translateY(18px);opacity:0}}
+.set{display:flex;flex-direction:column;gap:8px}
+.read{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 10px;min-height:27px;padding:0 2px}
+.sums{font:600 14px/1.3 var(--body);font-variant-numeric:tabular-nums}
+.asks{display:flex;gap:12px}
+/* On tinted glass the words stay ink; only the underline carries the colour */
+.ask{font:600 12.5px/1 var(--body);color:var(--sumi-1);background:none;border:0;padding:7px 0;cursor:pointer;text-decoration:underline var(--beni) 1.5px;text-underline-offset:4px}
+.ask[aria-pressed="true"]{text-decoration-thickness:3px}
+/* Combinations come as a slip of paper that unrolls from the left */
+.slip{display:flex;align-items:center;gap:10px;border-radius:2px;box-shadow:inset 0 1px 0 var(--glass-edge),-2px 3px 7px var(--shade);padding:6px 10px;font-size:12.5px;animation:unroll .3s ease-out both}
+.slip+.slip{animation-delay:.07s}
+@keyframes unroll{from{clip-path:inset(-10px 100% -10px -10px)}to{clip-path:inset(-10px)}}
+.slip b{flex:none;width:70px;font-weight:600}
+.chips{display:flex;overflow-x:auto;scrollbar-width:none;font-variant-numeric:tabular-nums;letter-spacing:.08em}
+.chips span{flex:none;padding:0 8px;border-left:1px solid var(--sumi-4)}
+.slip.status{align-self:center;font-weight:600;font-size:14px;padding:7px 14px}
+/* Keys are opaque chips of paper on the glass: the shadow says they can be pressed, and digits never sit on the picture */
+.key{font:600 13px/1 var(--body);color:var(--sumi-1);background:var(--washi);border:0;border-radius:7px;box-shadow:-1px 1px 0 var(--shade),-3px 5px 9px var(--shade);cursor:pointer;transition:transform .08s,box-shadow .08s;touch-action:manipulation}
+.key:active{transform:translate(-1px,2px);box-shadow:0 0 0 var(--shade),-1px 1px 2px var(--shade)}
+.key:disabled{opacity:.4;cursor:default}
+.key[aria-pressed="true"]{background:var(--sumi-1);color:var(--washi)}
+.tools{display:grid;grid-template-columns:46px 46px 1fr 1fr;gap:7px}
+.tools .key{height:40px}
+.turn{width:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+.turn.redo{transform:scaleX(-1)}
+.pad{display:grid;grid-template-columns:repeat(9,1fr);gap:5px}
+.pad .key{position:relative;height:54px;font:700 23px/1 var(--display)}
+/* Note mode: every key shows its digit small, at its fixed place in the 3 × 3 note grid */
+.pad.notes .key span{position:absolute;left:calc(var(--cx)*30% + 20%);top:calc(var(--cy)*29% + 21%);transform:translate(-50%,-50%);font:600 13px/1 var(--body);color:var(--sumi-3)}
+.result{display:flex;align-items:center;gap:12px;padding:4px 2px;font-size:13px;color:var(--sumi-3)}
+.result b{display:block;font:700 19px/1.2 var(--display);color:var(--sumi-1)}
+.result .seal{font-size:26px}
+.cta{height:54px;font-size:14px;background:var(--sumi-1);color:var(--washi)}
+.sketch{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sketch .key{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;height:64px}
+/* Menu: a sliding door of translucent paper, the rest of the screen falls into shadow */
+.veil{position:absolute;inset:0;z-index:5;background:var(--veil);opacity:0;pointer-events:none;transition:opacity .32s}
+.door{position:absolute;inset:0 22% 0 0;z-index:6;display:flex;flex-direction:column;gap:2px;padding:22px 20px;border-right:4px solid var(--sumi-2);transform:translateX(-104%);transition:transform .34s cubic-bezier(.3,.7,.2,1),box-shadow .34s}
+.app.open .veil{opacity:.7;pointer-events:auto}
+.app.asking .veil{opacity:.45;pointer-events:auto}
+.app.open .door{transform:none;box-shadow:20px 0 44px var(--shade-deep)}
+.door h4{display:flex;align-items:center;gap:9px;margin:0 0 10px;font:700 20px/1 var(--display)}
+.door .icon-btn{position:absolute;top:12px;right:10px}
+.door button:not(.icon-btn){font:600 15px/1 var(--body);color:var(--sumi-1);background:none;border:0;border-bottom:1px solid var(--sumi-4);padding:16px 0;text-align:left;cursor:pointer}
+.door small{margin-top:auto;font-size:12px;color:var(--sumi-3)}
+/* New game: a card of the same glass; while the puzzle is made, only water, disc and koi are left */
+.dialog{position:absolute;inset:50% 14px auto;z-index:7;display:flex;flex-direction:column;gap:14px;padding:20px;border-radius:18px;box-shadow:inset 0 1px 0 var(--glass-edge),-8px 14px 40px var(--shade-deep);translate:0 -46%;opacity:0;visibility:hidden;transition:opacity .25s,translate .25s,visibility .25s}
+.app.asking .dialog{translate:0 -50%;opacity:1;visibility:visible}
+.dialog h4{margin:0;font:700 21px/1.2 var(--display)}
+.dialog .icon-btn{position:absolute;top:10px;right:10px}
+.opts{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.opts .key{height:40px}
+.opts.sizes .key{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;height:64px;padding-bottom:9px;font-size:12px;font-variant-numeric:tabular-nums}
+.opts.sizes i{width:calc(var(--w)*1.7px);height:calc(var(--h)*1.7px);border:1.5px solid currentColor;border-radius:2px}
+.dialog p{font-size:12.5px;color:var(--sumi-3)}
+.making-note{position:absolute;inset:38% 0 auto;z-index:2;margin:0;max-width:none;text-align:center;font:700 19px/1.2 var(--display);opacity:0;transition:opacity .3s;pointer-events:none}
+.app.making .making-note{opacity:1}
+.app.making :is(.plate,.sheet){opacity:0;pointer-events:none}
+.petals{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+.petals i{position:absolute;top:-30px;left:var(--x);width:calc(15px*var(--s));animation:fall var(--t) var(--dl) cubic-bezier(.35,.05,.6,1) both}
+.petals svg{display:block;width:100%;fill:var(--sakura);animation:sway 1.3s ease-in-out infinite alternate}
+@keyframes fall{from{transform:translate3d(0,0,0) rotate(0);opacity:0}8%,85%{opacity:1}to{transform:translate3d(var(--dx),var(--fall),0) rotate(var(--r));opacity:0}}
+@keyframes sway{from{transform:translateX(-9px) rotateY(0)}to{transform:translateX(9px) rotateY(70deg)}}
+
+/* ---------- Landscape mock ---------- */
+.desk{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template:56px 1fr/minmax(0,1fr) 236px;gap:0 24px;min-width:760px;height:540px;padding:0 20px 20px 0;background:var(--grain),linear-gradient(var(--page),var(--ground));color:var(--sumi-1);font:400 14px/1.35 var(--body);border:1px solid var(--sumi-5);border-radius:14px}
+.desk .scene{--sx:21%;--sy:64%;--sun:38cqw;--rise:0cqh}
+.desk .koi{width:6cqw;left:-3cqw;top:-5.8cqw;translate:17cqw 0;animation-name:none,wiggle}
+.desk .orbit{animation:none;rotate:200deg}
+.desk .orbit.kuro{rotate:262deg}
+.desk .a-bar{position:relative;grid-column:1/-1;margin-right:-20px}
+.desk .branch{flex:none;width:170px;margin-left:auto}
+.desk .stage{position:static;grid-area:2/1;padding:0}
+.desk .leaf{width:420px}
+.desk .dock{grid-area:2/2;align-self:end;z-index:3;gap:10px}
+/* The wordmark stands upright beside the sheet, as the lettering does in the prints */
+.desk-mark{grid-area:2/1;z-index:3;align-self:start;justify-self:end;display:flex;align-items:center;gap:10px;writing-mode:vertical-rl;font:700 22px/1 var(--display);letter-spacing:.06em;padding-top:8px}
+.desk .asks{justify-content:space-between}
+.desk .pad{grid-template-columns:repeat(3,1fr);gap:7px}
+.desk .pad .key{height:48px;font-size:21px}
+.desk .tools{grid-template-columns:repeat(2,1fr)}
+.desk .key{display:grid;place-items:center}
+
+/* ---------- Swatches ---------- */
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 14px}
+.sw{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--sumi-3)}
+.sw div{display:grid;grid-template-columns:1fr 1fr;height:54px;border:1px solid var(--sumi-5);border-radius:3px;overflow:hidden}
+.sw b{color:var(--sumi-1);font-size:14px}
+.sw code{background:none;padding:0}
+.types{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:22px 32px}
+.types>div{display:flex;flex-direction:column;gap:6px;border-top:2px solid var(--sumi-1);padding-top:10px}
+.types p{font-size:15px;color:var(--sumi-3)}
+.spec-written{font:700 44px/1 var(--display)}
+.spec-printed{font:600 30px/1.45 var(--body);font-variant-numeric:tabular-nums}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+
+<!-- Shared shapes: one petal, a blossom made of five, a rough edge for the seal, an uneven brushed edge for the disc, and the branch -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <path id="pt" d="M0 0C-8-8-11-16-8-22C-6-26-2-27 0-23C2-27 6-26 8-22C11-16 8-8 0 0Z"/>
+    <symbol id="blossom" viewBox="-30 -30 60 60">
+      <use href="#pt"/><use href="#pt" transform="rotate(72)"/><use href="#pt" transform="rotate(144)"/><use href="#pt" transform="rotate(216)"/><use href="#pt" transform="rotate(288)"/>
+    </symbol>
+    <filter id="rough" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="2" seed="3" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.8" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="brush" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency=".011" numOctaves="2" seed="8" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="11" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <symbol id="branch" viewBox="0 0 400 200">
+      <!-- Document styles do not reach into a referenced symbol, so the paint is set here and follows `color` -->
+      <g fill="none" stroke="currentColor" stroke-linecap="round">
+        <path d="M400 18C350 28 310 62 262 80" stroke-width="10"/>
+        <path d="M262 80C214 98 170 92 122 116" stroke-width="7"/>
+        <path d="M122 116C92 132 64 148 30 152" stroke-width="4"/>
+        <path d="M300 62C290 40 270 26 246 20" stroke-width="4"/>
+        <path d="M210 94C200 120 180 138 168 160" stroke-width="3.5"/>
+        <path d="M150 104C136 84 118 72 96 70" stroke-width="3"/>
+      </g>
+      <g fill="currentColor">
+        <use href="#blossom" x="226" y="0" width="40" height="40"/>
+        <use href="#blossom" x="78" y="52" width="36" height="36"/>
+        <use href="#blossom" x="150" y="144" width="36" height="36"/>
+        <use href="#blossom" x="12" y="134" width="34" height="34"/>
+        <use href="#blossom" x="268" y="84" width="30" height="30"/>
+        <use href="#blossom" x="176" y="62" width="28" height="28"/>
+        <use href="#blossom" x="330" y="14" width="30" height="30"/>
+        <use href="#blossom" x="108" y="118" width="26" height="26"/>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+
+<main>
+
+<header class="hero">
+  <div class="hero-art" aria-hidden="true"><i class="sun"></i><svg viewBox="0 0 400 200"><use href="#branch"/></svg></div>
+  <span class="kicker">Layoutkonzept · zweite Fassung · Stand 11. Dezember 2026</span>
+  <h1>Die Sonne unter dem Blatt</h1>
+  <p class="lead">Pure Kakuro wird ein Blatt Papier auf stillem Wasser. Darunter steht eine rote Scheibe und steigt mit jeder Zelle, die du füllst. Die Blockfelder sind dünne Tusche: Was unter dem Blatt liegt, scheint durch das Gitter.</p>
+  <p class="note"><strong>Stand der Umsetzung:</strong> Gebaut, alle fünf Stufen. Was dabei entschieden wurde und was noch aussteht, steht am Ende. Die drei Konzepte: <a href="konzept.html">Produkt</a> · <strong>Layout</strong> · <a href="punktekonzept.html">Wertung</a></p>
+</header>
+
+<section>
+  <h2>Leitidee</h2>
+  <p>Deine vier Stichworte und die vier Vorlagen bekommen je eine Aufgabe. So bleibt jedes Motiv lesbar, und keines wird Dekoration.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Motiv</th><th>Aufgabe</th><th>Wie oft</th><th>Wo es auftaucht</th></tr></thead>
+      <tbody>
+        <tr><td>Tusche</td><td>Material. Alles Dunkle ist Tusche. Sie ist dünn aufgetragen und lässt durchscheinen, was unter dem Blatt liegt.</td><td>Immer</td><td>Blockfelder als ein zusammenhängender Tuschgrund, geschriebene Ziffern, Pinselstrich in den Hinweisfeldern</td></tr>
+        <tr><td>Licht und Schatten</td><td>Zustand. Licht zeigt, worauf du schaust. Die Scheibe zeigt, wie voll das Blatt ist. Schatten zeigt, was sich drücken lässt.</td><td>Immer</td><td>Gewählte Summen, die Scheibe, Tasten, Milchglas, Tag und Nacht</td></tr>
+        <tr><td>Koi und Wasser</td><td>Ruhe. Die Fische sind nur da, wenn du nicht rechnest.</td><td>In Pausen</td><td>Beim Öffnen, ohne gewählte Zelle, während ein Rätsel entsteht, nach dem Lösen</td></tr>
+        <tr><td>Sakura</td><td>Ereignis. Die Blüte ist der Lohn, das Blütenblatt der Preis für eine Hilfe.</td><td>Selten</td><td>Zweig in der Leiste, Hilfen, gelöstes Rätsel</td></tr>
+        <tr><td>Traditionell japanisch</td><td>Regel. Leere Fläche, Asymmetrie, ein einziges rotes Siegel.</td><td>Unsichtbar</td><td>Aufbau, Abstände, Reihenfolge der Bewegung</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Was aus deinen Vorlagen kommt</h3>
+  <ul>
+    <li><strong>Koi vor roter Sonne:</strong> Die Scheibe als größte Form im Bild, zwei Koi, die um sie ziehen, und Rot auf Schwarz für die Nacht. Der weiße Koi trägt einen einzigen roten Fleck auf dem Kopf. Diese Zeichnung heißt Tanchō, nach dem Mandschurenkranich. Sie wiederholt die Scheibe im Kleinen.</li>
+    <li><strong>Koi im Wasser:</strong> Die Wasserlinien. Sie liegen als feine Ringe um die Scheibe und laufen los, wenn du neben das Blatt tippst.</li>
+    <li><strong>Lotosteich:</strong> Lagen, die einander überdecken und durchscheinen. Daraus werden die drei Tiefen: Wasser, Blatt, Glas.</li>
+    <li><strong>Sonne über Bergen:</strong> Viel leere Fläche, der leicht unruhige Rand der Scheibe, Nebel am unteren Rand und die senkrechte Schrift auf breiten Bildschirmen.</li>
+  </ul>
+
+  <h3>Einwände gegen Briefing und Vorlagen</h3>
+  <ol>
+    <li><strong>Fünf Motive in gleicher Lautstärke ergeben eine Kulisse.</strong> Tusche, Sakura, Koi, Sonne und Japan-Ornament zugleich sehen nach Themenrestaurant aus. Darum die Rangfolge oben.</li>
+    <li><strong>Ein Plakat wirkt auf einen Blick, ein Rätsel schaut man lange an.</strong> Deine Vorlagen sind Plakate. Was dort trägt, stört beim Rechnen. Darum ist die Bühne laut, solange du nicht rechnest, und still, sobald eine Zelle gewählt ist: Die Koi tauchen ab, das Tablett legt sich als Milchglas über die Scheibe.</li>
+    <li><strong>Transparenz kostet Kontrast und Rechenzeit.</strong> Text steht nie direkt auf dem Bild. Zellen und Tasten decken voll, Summen und Anfragen stehen auf Milchglas. Unschärfe gibt es auf fünf Flächen, nie je Zelle.</li>
+    <li><strong>Die Scheibe hat keine Strahlen.</strong> Die Sonnenflagge mit Strahlen gilt in Südkorea und China vielen als Zeichen des japanischen Militarismus. Der Entwurf zeigt darum nur die schlichte Scheibe aus deinen Vorlagen.</li>
+    <li><strong>Kakuro ist kein traditionelles japanisches Rätsel.</strong> Es erschien zuerst in den USA als „Cross Sums“. Der Verlag Nikoli brachte es um 1980 nach Japan und gab ihm den Namen, eine Kurzform von „kasan kurosu“. Die App übernimmt japanische Gestaltungsregeln, behauptet aber keine Tradition.</li>
+    <li><strong>Sakura-Rosa trägt keine Schrift.</strong> Auf Papier ist es zu hell für Text und Linien. Das Rosa bleibt Fläche. Für Rahmen und Unterstriche gibt es den dunklen Ton der Blütenmitte.</li>
+    <li><strong>Fallende Blüten als Dauerzustand stören beim Denken.</strong> Nach zehn Minuten sieht sie niemand mehr. Selten eingesetzt, bedeuten sie etwas.</li>
+    <li><strong>Bewegung darf nichts verraten.</strong> Eine richtige und eine falsche Ziffer landen gleich. Die Scheibe steigt mit eingetragenen Zellen, nicht mit richtigen. Blüten öffnen sich erst, wenn alles stimmt.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>Prototyp</h2>
+  <p>Das Spielfeld ist klickbar und zeigt Aufbau, Tiefe, Farben und Bewegung zusammen. Der Aufbau folgt dem Arbeitsstand vom 11. Dezember, wie er im Browser läuft: Feld zuerst, Bedienung erst mit der gewählten Zelle, Menü von der Seite, Handnotizen. Vergrößern und Verschieben fehlen im Prototyp.</p>
+  <div class="row">
+    <div class="seg" role="group" aria-label="Licht">
+      <button type="button" data-theme-set="" aria-pressed="true">System</button>
+      <button type="button" data-theme-set="light" aria-pressed="false">Tag</button>
+      <button type="button" data-theme-set="dark" aria-pressed="false">Nacht</button>
+    </div>
+    <button type="button" class="btn" id="demo-new">Neues Spiel</button>
+    <button type="button" class="btn" id="demo-almost">Bis auf eine Zelle lösen</button>
+  </div>
+
+  <div class="proto">
+    <div class="app" id="app">
+      <div class="stage" id="stage">
+        <div class="leaf">
+          <div class="plate" id="plate"></div>
+          <div class="sheet" id="sheet">
+            <div class="board" id="board" tabindex="0" role="group" aria-label="Spielfeld, Pfeiltasten bewegen die Auswahl, Ziffern tragen ein"></div>
+            <svg class="ink" id="ink" viewBox="0 0 7 7" aria-hidden="true"></svg>
+          </div>
+        </div>
+      </div>
+      <div class="scene" id="scene" aria-hidden="true"></div>
+      <p class="making-note" aria-hidden="true">Rätsel entsteht …</p>
+      <div class="a-bar">
+        <button type="button" class="icon-btn" id="more" data-icon="menu" aria-label="Menü" aria-expanded="false"></button>
+        <p class="a-info">7 × 7 · Mittel<br>12:47</p>
+        <span class="branch"><svg class="twig" id="twig" viewBox="0 0 140 34" preserveAspectRatio="xMaxYMid meet" role="img"></svg><span class="fallen" id="fallen"></span></span>
+        <button type="button" class="icon-btn" id="pen" data-icon="pen" aria-label="Von Hand notieren" aria-pressed="false"></button>
+      </div>
+      <div class="a-bottom">
+        <div class="a-float" id="float" aria-live="polite"></div>
+        <div class="dock" id="dock">
+          <div class="set" id="play">
+            <div class="read" id="read"></div>
+            <div class="tools">
+              <button type="button" class="key" id="undo" aria-label="Rückgängig" data-turn=""></button>
+              <button type="button" class="key" id="redo" aria-label="Wiederholen" data-turn=" redo"></button>
+              <button type="button" class="key" id="erase">Löschen</button>
+              <button type="button" class="key" id="notes" aria-pressed="false">Notizen</button>
+            </div>
+            <div class="pad" id="pad"></div>
+          </div>
+          <div class="sketch" id="sketch" hidden>
+            <button type="button" class="key" data-tool="pen"><span data-icon="pen"></span>Stift</button>
+            <button type="button" class="key" data-tool="eraser"><span data-icon="eraser"></span>Radierer</button>
+            <button type="button" class="key" id="clear"><span data-icon="trash"></span><span id="clear-label">Alles löschen</span></button>
+          </div>
+          <div class="set" id="solved" hidden>
+            <div class="result" id="result"></div>
+            <button type="button" class="key cta" id="again">Neues Spiel</button>
+          </div>
+        </div>
+      </div>
+      <div class="veil" id="veil"></div>
+      <div class="door" id="door" inert>
+        <h4><span class="seal" aria-hidden="true"><span>和</span></span>Pure Kakuro</h4>
+        <button type="button" class="icon-btn" id="door-close" data-icon="close" aria-label="Schließen"></button>
+        <button type="button" id="door-new">Neues Spiel</button>
+        <button type="button">Drucken</button>
+        <button type="button">Einstellungen</button>
+        <button type="button">Installieren</button>
+        <small>Rätsel-Code [Platzhalter]</small>
+      </div>
+      <div class="dialog" id="dialog" role="dialog" aria-labelledby="dialog-title" inert>
+        <h4 id="dialog-title">Neues Spiel</h4>
+        <button type="button" class="icon-btn" id="dialog-close" data-icon="close" aria-label="Schließen"></button>
+        <div class="opts sizes" id="sizes" role="group" aria-label="Größe"></div>
+        <div class="opts" id="levels" role="group" aria-label="Stufe"></div>
+        <button type="button" class="key cta" id="start">Spiel starten</button>
+        <p>Der Prototyp lädt immer dasselbe 7 × 7.</p>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <h3>Zum Ausprobieren</h3>
+      <ul>
+        <li><strong>Zuerst nur schauen:</strong> Ohne gewählte Zelle ist das Blatt allein. Zwei Koi umkreisen die Scheibe. Wo sie unter das Blatt ziehen, siehst du sie durch die Tusche.</li>
+        <li><strong>Zelle wählen:</strong> Die Koi tauchen ab, das Tablett kommt als Milchglas. Das Licht läuft über beide Summen, der Rahmen wird mit einem Zug gezogen.</li>
+        <li><strong>Neben das Blatt tippen:</strong> Ringe laufen über das Wasser, das Tablett geht, die Koi kommen zurück.</li>
+        <li><strong>Ziffer setzen:</strong> Sie landet als Tupfer, und die Scheibe steigt ein Stück. Dieselbe Ziffer noch einmal löscht sie, zurück bleibt ein Wassertropfen.</li>
+        <li><strong>Notizen:</strong> Die Tasten zeigen ihre Ziffer dann klein an dem Platz, den sie in der Zelle bekommt.</li>
+        <li><strong>Kombinationen, Prüfen, Hinweis:</strong> Jede Anfrage kostet ein Blütenblatt. Es fällt vom Zweig und bleibt unter ihm liegen.</li>
+        <li><strong>Prüfen:</strong> Falsche Einträge bekommen einen Strich in Zinnober. So korrigieren Lehrende in der japanischen Kalligrafie.</li>
+        <li><strong>Hinweis:</strong> Die Ziffer der App steht in der Druckschrift, nicht in deiner Handschrift, und behält ihr Blütenblatt.</li>
+        <li><strong>Stift:</strong> Oben rechts. Striche sind indigoblau und trocknen kurz nach. Der Radierer nimmt ganze Striche weg.</li>
+        <li><strong>Lösen:</strong> „Bis auf eine Zelle lösen“ füllt das Feld. <span id="demo-tip">Die letzte Ziffer setzt du selbst.</span> Dann wird die Tusche dünn, das Papier lässt Licht durch, und die Scheibe steht hinter dem ganzen Gitter.</li>
+        <li><strong>Neues Spiel:</strong> Der Dialog ist eine Karte aus demselben Glas. Solange das Rätsel entsteht, bleiben nur Wasser, Scheibe und Koi. Dann taucht das Blatt auf.</li>
+        <li><strong>Menü:</strong> Oben links. Die Schiebetür ist aus durchscheinendem Papier.</li>
+        <li><strong>Maus bewegen:</strong> Die Scheibe folgt mit Verzögerung um ein paar Pixel. In der App gehört diese Tiefe zum Verschieben des Feldes.</li>
+      </ul>
+      <p class="note">Zeit, Größe und Rätsel-Code sind Beispielwerte. Tastatur wie bisher: Pfeiltasten, 1 bis 9, Rücktaste, <code>N</code>, <code>Z</code>, <code>K</code>.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Aufbau</h2>
+  <p>Ich habe den Arbeitsstand noch einmal im Browser angesehen, am Telefon und auf breitem Bildschirm. Der Aufbau passt und bleibt: Das Feld füllt den Bildschirm, die Bedienung kommt erst mit der gewählten Zelle, alles andere liegt im Menü. Was fehlt, ist ein Ort. Um das Feld liegt heute einfarbige Fläche, auf breiten Bildschirmen sehr viel davon. Der Entwurf legt Wasser darunter und ändert den Aufbau an vier Stellen: Kombinationen, Statusmeldung, Ergebnis und breite Bildschirme.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Bereich</th><th>Arbeitsstand 11. Dezember</th><th>Vorschlag</th><th>Warum</th></tr></thead>
+      <tbody>
+        <tr><td>Bühne</td><td>Feld auf einfarbigem Grund</td><td>Wasser mit Scheibe, Ringen und Koi. Das Blatt liegt darauf</td><td>Die leere Fläche bekommt Tiefe statt Füllung. So sieht die App aus, wenn man sie öffnet.</td></tr>
+        <tr><td>Blockfelder</td><td>Einzelne Kacheln mit Gitterlinien</td><td>Ein durchgehender, dünner Tuschgrund, in den die Zellen eingelassen sind</td><td>Die Form des Rätsels wird als Ganzes sichtbar, und die Scheibe scheint hindurch. Das unterscheidet die App auf den ersten Blick.</td></tr>
+        <tr><td>Leiste oben</td><td>Halbtransparent mit Unschärfe, Knöpfe mit Rand: Menü, Info, Zoom, Stift</td><td>Milchglas, Knöpfe ohne Rand. Dazu der Zweig zwischen Info und Stift, darunter die gefallenen Blütenblätter</td><td>Das Prinzip steckt schon in der App. Der Entwurf macht es zur Regel für alles, was über dem Blatt liegt.</td></tr>
+        <tr><td>Bedienleiste</td><td>Karte mit Rand und Schatten</td><td>Tablett aus Milchglas, Tasten als deckende Papierstücke mit Schatten</td><td>Die Scheibe färbt das Tablett, die Ziffern stehen trotzdem auf Papier. Der Schatten sagt, was sich drücken lässt.</td></tr>
+        <tr><td>Kombinationen</td><td>Erscheinen in der Bedienleiste, sie wächst nach oben</td><td>Zwei Streifen aus Milchglas über dem Tablett. Das Tablett behält seine Höhe</td><td>Es bleibt in den 10,5 rem, für die das Feld eingepasst ist. Was auf Anfrage kommt, ist als eigener Zettel erkennbar.</td></tr>
+        <tr><td>Statusmeldung</td><td>Pille in der Akzentfarbe</td><td>Streifen aus Milchglas an derselben Stelle, Schrift in Tusche</td><td>Rot bleibt der Scheibe, dem Siegel und der Korrektur vorbehalten.</td></tr>
+        <tr><td>Werkzeuge</td><td>Vier Wörter in einer Reihe</td><td>Rückgängig und Wiederholen als Zeichen, Löschen und Notizen als Wort</td><td>Mehr Breite für die zwei Tasten, die man ohne Hinsehen trifft.</td></tr>
+        <tr><td>Nach dem Lösen</td><td>Meldung als Pille, darunter „Neues Spiel“</td><td>Das Blatt wird zur Laterne. Siegel, Ergebnis und „Neues Spiel“ liegen zusammen auf dem Tablett</td><td>Der Abschluss bekommt ein Bild, einen Ort und ein Zeichen.</td></tr>
+        <tr><td>Menü</td><td>Fährt von links herein, runde Ecken, Knöpfe mit Rand</td><td>Schiebetür aus durchscheinendem Papier mit gerader Kante und dunklem Rahmen, Einträge als Zeilen, Siegel neben der Wortmarke</td><td>Die Tür ist das einzige Möbelstück der App. Hinter ihr bleibt das Blatt als Schatten zu ahnen.</td></tr>
+        <tr><td>Neues Spiel</td><td>Dialog als Karte: Größe, Stufe, Rätsel-Code</td><td>Dieselbe Karte aus Milchglas. Solange das Rätsel entsteht, bleiben Wasser, Scheibe und Koi, dann taucht das Blatt auf</td><td>Die Wartezeit ist der Moment, in dem die Bühne laut sein darf.</td></tr>
+        <tr><td>Handnotizen</td><td>Blaue Striche</td><td>Die Farbe bleibt und bekommt einen Namen: Ai, Indigo. Frische Striche trocknen kurz nach</td><td>Indigo war bisher die Hausfarbe. Im Stift lebt sie weiter und bleibt auf Papier und Tuschgrund lesbar.</td></tr>
+        <tr><td>Fortschritt und Hilfen</td><td>Keine Anzeige, Zahl der Hilfen erst im Ergebnis</td><td>Die Scheibe steigt mit jeder gefüllten Zelle. Der Zweig trägt Knospen und blüht erst am Ende. Blütenblätter ab der ersten Anfrage</td><td>Die Scheibe zeigt, wie voll das Blatt ist, nicht was stimmt. Die einzige Wertung der App ist von Anfang an sichtbar.</td></tr>
+        <tr><td>Breite Bildschirme</td><td>Gleicher Aufbau wie am Telefon: Feld in der Mitte, Bedienleiste unten, links und rechts leere Fläche</td><td>Die Scheibe steht halb neben dem Blatt, das Tablett rückt an den rechten Rand, die Ziffern stehen als 3 × 3-Block, die Wortmarke steht senkrecht</td><td>Die leere Fläche wird zum Bild. Das Feld bekommt die volle Höhe.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <figure>
+    <div class="scroll">
+      <div class="desk">
+        <div class="scene" aria-hidden="true"></div>
+        <div class="a-bar">
+          <span class="icon-btn" data-icon="menu"></span>
+          <p class="a-info">7 × 7 · Mittel · 12:47</p>
+          <span class="icon-btn" data-icon="minus"></span>
+          <span class="icon-btn" data-icon="plus"></span>
+          <span class="branch"><svg class="twig" id="desk-twig" viewBox="0 0 140 34" preserveAspectRatio="xMaxYMid meet" aria-hidden="true"></svg></span>
+          <span class="icon-btn" data-icon="pen"></span>
+        </div>
+        <div class="stage"><div class="leaf"><div class="plate"></div><div class="sheet"><div class="board" id="desk-board"></div></div></div></div>
+        <div class="desk-mark" aria-hidden="true">Pure Kakuro<span class="seal"><span>和</span></span></div>
+        <aside class="dock">
+          <div class="sums">→ 30 in 6 · ↓ 16 in 4</div>
+          <div class="asks"><span class="ask">Kombinationen</span><span class="ask">Prüfen</span><span class="ask">Hinweis</span></div>
+          <div class="pad" id="desk-pad"></div>
+          <div class="tools" id="desk-tools"></div>
+        </aside>
+      </div>
+    </div>
+    <figcaption>Vorschlag für breite Bildschirme, nicht klickbar. Die Scheibe liegt halb unter dem Blatt, halb daneben. Das Tablett liegt rechts unten, wo der Daumen der rechten Hand ruht. Mit gewählter Zelle wären die Koi abgetaucht, hier sind sie zur Ansicht geblieben.</figcaption>
+  </figure>
+
+  <h3>Drei Tiefen</h3>
+  <ol>
+    <li><strong>Wasser:</strong> Scheibe, Ringe, Koi und Nebel. Es liegt unter allem und nimmt keine Eingabe an.</li>
+    <li><strong>Blatt:</strong> Das Feld, eingepasst zwischen Leiste und Tablett, von dort frei zu vergrößern und zu verschieben. Die Zellen decken voll, der Tuschgrund nur zum Teil. Unter dem Blatt liegt eine dunkle Platte, damit die Tusche dunkel bleibt, wo keine Scheibe steht. Scheibe und Koi liegen zwischen Platte und Blatt.</li>
+    <li><strong>Glas:</strong> Leiste, Tablett, Streifen, Dialog und Tür. Sie lassen das Bild als weiche Farbe durch. Die Leiste trägt Menü, Größe mit Stufe und Zeit, den Zweig und den Stift. Das Tablett kommt mit der gewählten Zelle: oben die beiden Summen und die drei Anfragen, darunter Werkzeuge und Ziffern. Mit dem Stift liegen dort Stift, Radierer und „Alles löschen“, nach dem Lösen das Ergebnis. Die Ziffern bleiben im Hochformat in einer Reihe, weil 9 × 13 jede Zeile Höhe braucht.</li>
+  </ol>
+  <p>Das Gitter wirkt dadurch wie ein Katagami, eine der Papierschablonen, mit denen in Japan Stoffe gefärbt werden: Das Muster entsteht aus dem, was das Papier freigibt.</p>
+
+  <h3>Was wie viel durchlässt</h3>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Fläche</th><th>Deckung im Spiel</th><th>Deckung nach dem Lösen</th><th>Warum es lesbar bleibt</th></tr></thead>
+      <tbody>
+        <tr><td>Zellen</td><td>100 %</td><td data-alpha="washi-lit"></td><td>Ziffern stehen immer auf Papier. Durchscheinend wird es erst, wenn niemand mehr rechnet.</td></tr>
+        <tr><td>Tuschgrund</td><td data-alpha="ink"></td><td data-alpha="ink-thin"></td><td>Darunter liegt die dunkle Platte. Die Summen stehen hell auf Dunkel, auch über der Scheibe.</td></tr>
+        <tr><td>Leiste, Tablett, Streifen, Dialog, Tür</td><td data-alpha="glass" data-suffix=", dazu 16 px Unschärfe"></td><td>Unverändert</td><td>Text steht in Tusche auf dem Glas. Farbe trägt nur der Unterstrich.</td></tr>
+        <tr><td>Tasten</td><td>100 %</td><td>100 %</td><td>Sie sind Papier, das auf dem Glas liegt.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">Die Werte liest die Seite aus ihren eigenen Token. Sie sind nach Augenmaß gesetzt und noch nicht gegen Kontrastvorgaben gemessen.</p>
+</section>
+
+<section>
+  <h2>Farbe und Schrift</h2>
+  <p>In der Tuschmalerei entsteht Tiefe durch Verdünnung, nicht durch Farbe. Die Oberfläche kommt darum mit fünf Tuschtönen aus. Dazu kommen drei Farben mit festen Aufgaben: Zinnober für die Scheibe, das Siegel und die Korrektur, Sakura für deine Aufmerksamkeit, Indigo für den Stift. Links steht jeweils der Tag, rechts die Nacht.</p>
+  <div class="swatches" id="swatches"></div>
+  <p class="note">Die Namen lehnen sich an japanische Farbbezeichnungen an. Die Werte sind für Kontrast am Bildschirm gewählt und keine genormten Töne.</p>
+
+  <h3>Tag und Nacht</h3>
+  <p>Am Tag ist das Wasser hell und fast leer, die Scheibe steht zinnoberrot darin, wie auf deiner Vorlage mit den Bergen. In der Nacht ist das Wasser schwarz, und die Scheibe bleibt rot, nur tiefer, wie auf der Vorlage mit den Koi. Ein blasser Mond läge nahe. Er wäre aber heller als die Zellen und würde das Gitter umkehren. Die Zellen glimmen in der Nacht warm, wie ein Papierfenster von draußen gesehen. Tanizaki beschreibt in „Lob des Schattens“ diese Wirkung von Papier, das Licht aufnimmt statt es zurückzuwerfen.</p>
+
+  <h3>Geschrieben und gedruckt</h3>
+  <div class="types">
+    <div><span class="spec-written">1 2 3 4 5 6 7 8 9</span><h3>Geschrieben: Shippori Mincho</h3><p>Alles, was von dir kommt: eingetragene Ziffern und die Tasten, mit denen du sie setzt. Dazu die Wortmarke und die Titel der Dialoge.</p></div>
+    <div><span class="spec-printed">17 · 30 in 6 · 1 2 4 6 8 9</span><h3>Gedruckt: Schibsted Grotesk</h3><p>Alles, was die App sagt: Summen in den Hinweisfeldern, Kombinationen, Hinweis-Ziffern, Bedienung. Dazu deine Notizen, weil sie bei einem Fünftel der Zellbreite lesbar bleiben müssen.</p></div>
+  </div>
+  <p>Beide Schriften sind schon eingebunden. Neu ist nur die Trennung. Sie macht ohne Farbe sichtbar, welche Ziffer von dir stammt und welche von der App.</p>
+</section>
+
+<section>
+  <h2>Bewegung</h2>
+  <ul class="rules">
+    <li><h3>Das Blatt steht still</h3><p>Bewegung gibt es darunter und darüber. Tablett und Tür kommen und gehen, aber sie verschieben nichts.</p></li>
+    <li><h3>Laut nur in Pausen</h3><p>Koi und Ringe gibt es nur ohne gewählte Zelle. Wer rechnet, sieht Tusche und Licht.</p></li>
+    <li><h3>Nichts wartet</h3><p>Jede Eingabe gilt sofort. Eine laufende Bewegung bricht ab, wenn die nächste Eingabe kommt.</p></li>
+    <li><h3>Nichts verrät etwas</h3><p>Bewegung hängt nie davon ab, ob ein Eintrag stimmt. Ausnahme ist nur, was angefragt wurde.</p></li>
+    <li><h3>Drei Tempi</h3><p>Tupfer bis 200 ms für Eingaben. Strich bis 400 ms für Wechsel. Atem ab einer Sekunde für Wasser, Scheibe und die seltenen Momente.</p></li>
+  </ul>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Moment</th><th>Was passiert</th><th>Dauer</th><th>Bei reduzierter Bewegung</th></tr></thead>
+      <tbody>
+        <tr><td>Blatt ohne Auswahl</td><td>Zwei Koi umkreisen die Scheibe, jeder in seinem Tempo. Sie begegnen und trennen sich. Unter dem Blatt sind sie durch die Tusche zu sehen</td><td>36 und 47 s je Runde</td><td>Koi stehen still</td></tr>
+        <tr><td>Zelle wählen</td><td>Die Koi tauchen ab. Licht läuft von der Zelle über beide Summen, der Rahmen wird gezogen</td><td>240 ms, Licht je Zelle 22 ms versetzt, Koi 700 ms</td><td>Sofort</td></tr>
+        <tr><td>Neben das Blatt tippen</td><td>Drei Ringe laufen über das Wasser, auch unter dem Blatt hindurch. Das Tablett geht, die Koi kommen zurück</td><td>1,3 s</td><td>Keine Ringe</td></tr>
+        <tr><td>Ziffer setzen</td><td>Tupfer: etwas zu groß und weich, dann scharf. Dahinter zieht ein Tuschfleck ins Papier. Die Scheibe steigt ein Stück</td><td>200 ms, Fleck 550 ms, Scheibe 1,3 s</td><td>Sofort</td></tr>
+        <tr><td>Ziffer löschen</td><td>Ein Wassertropfen breitet sich aus und trocknet. Die Scheibe sinkt ein Stück</td><td>340 ms, Scheibe 1,3 s</td><td>Sofort</td></tr>
+        <tr><td>Notiz</td><td>Trockener, feiner Pinsel: erscheint ohne Fleck</td><td>Sofort</td><td>Sofort</td></tr>
+        <tr><td>Taste drücken</td><td>Der Schatten fällt zusammen, die Taste liegt auf dem Glas</td><td>80 ms</td><td>Unverändert</td></tr>
+        <tr><td>Tablett</td><td>Wird von unten hereingeschoben, sobald eine Zelle gewählt ist. Das Feld bewegt sich dabei nicht</td><td>220 ms</td><td>Sofort</td></tr>
+        <tr><td>Kombinationen</td><td>Zwei Streifen rollen über dem Tablett von links aus, ein Blütenblatt fällt</td><td>300 ms</td><td>Einblenden</td></tr>
+        <tr><td>Handnotiz</td><td>Der frische Strich ist kurz breiter und blasser, dann trocknet er</td><td>400 ms</td><td>Sofort</td></tr>
+        <tr><td>Prüfen</td><td>Eine Lasur zieht über das Blatt, danach bekommen falsche Einträge spaltenweise ihren roten Strich</td><td>650 ms</td><td>Striche sofort</td></tr>
+        <tr><td>Hinweis</td><td>Ein Blütenblatt landet in der Zelle, dann erscheint die Ziffer</td><td>700 ms</td><td>Ziffer und Blatt sofort</td></tr>
+        <tr><td>Voll, aber falsch</td><td>Eine Wolke zieht vorbei: Das Blatt wird kurz dunkler. Kein Wackeln, kein Rot</td><td>1,5 s</td><td>Nur die Meldung</td></tr>
+        <tr><td>Gelöst</td><td>Licht streicht über das Blatt. Die Tusche wird dünn, das Papier lässt Licht durch, die Scheibe steht hinter dem ganzen Gitter. Die Knospen öffnen sich, Blüten treiben einmal durchs Bild, das Siegel wird gesetzt, die Koi kommen zurück</td><td>Etwa 4 s, Eingabe bleibt frei</td><td>Laterne, Blüten und Siegel sofort</td></tr>
+        <tr><td>Neues Spiel</td><td>Der Dialog blendet als Glaskarte ein. Nach „Spiel starten“ taucht das Blatt unscharf aus dem Wasser auf, dann zieht die Tusche von links oben ein</td><td>250 ms, Auftauchen 800 ms, Tusche 1,1 s</td><td>Überblenden</td></tr>
+        <tr><td>Rätsel wird erzeugt</td><td>Das Blatt ist weg. Die Koi ziehen eine schnelle Runde um die Scheibe, darüber steht „Rätsel entsteht …“</td><td>So lange der Generator braucht. Im Prototyp 1,9 s</td><td>Nur der Text</td></tr>
+        <tr><td>Menü</td><td>Eine Schiebetür aus durchscheinendem Papier fährt von links herein, der Rest fällt in den Schatten</td><td>340 ms</td><td>Einblenden</td></tr>
+        <tr><td>Feld verschieben</td><td>Die Scheibe folgt dem Feld nur zum Teil, so entsteht Tiefe. Im Prototyp folgt sie stattdessen dem Mauszeiger</td><td>Mit der Geste, Nachlauf 1,3 s</td><td>Scheibe steht fest</td></tr>
+        <tr><td>Erfüllte Summe</td><td>Nur mit der Einstellung „erfüllte Summen zurücktreten lassen“: Die Zahl verblasst wie verdünnte Tusche</td><td>400 ms</td><td>Sofort</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Das Siegel bekommt die Stempelbewegung, die heute jede Ziffer hat. Ziffern werden geschrieben, gestempelt wird nur einmal: wenn das Blatt fertig ist. In der ostasiatischen Malerei schließt ein rotes Siegel das fertige Bild ab.</p>
+</section>
+
+<section>
+  <h2>Was draußen bleibt</h2>
+  <p>Koi und Wellen standen in der ersten Fassung auf dieser Liste. Mit deinen Vorlagen sind sie drin, weil sie jetzt eine Aufgabe haben. Draußen bleibt weiterhin:</p>
+  <ul>
+    <li>Pinselschriften und lateinische Schriften, die japanisch aussehen sollen.</li>
+    <li>Sonnenstrahlen, Torii, Fächer, Bambus, Berge, Lotos und jedes andere Motiv ohne Aufgabe.</li>
+    <li>Fotos und gemalte Bilder als Dateien. Scheibe, Koi, Korn und Tuschwolken entstehen aus wenigen Zeilen SVG und CSS. Das hält den Offline-Speicher klein und bleibt in jeder Auflösung scharf.</li>
+    <li>Koi, Ringe oder Blüten, solange eine Zelle gewählt ist.</li>
+    <li>Text direkt auf dem Bild.</li>
+    <li>Ton. Den hat niemand bestellt, und er passt nicht zu einer App, die schweigt.</li>
+    <li>Farbe und Szene im Ausdruck. Die Druckansicht bleibt schwarz-weiß.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Umsetzung in fünf Stufen</h2>
+  <p>Jede Stufe ist für sich fertig und lässt sich einzeln beurteilen. Der Aufbau steht schon, darum beginnt es beim Material.</p>
+  <ol>
+    <li><strong>Material:</strong> Neue Token in <code>globals.css</code>, Papierkorn, Schriften nach „geschrieben“ und „gedruckt“, Milchglas für Leiste, Tablett, Dialog und Tür, Tasten mit Schatten. Betrifft nur CSS.</li>
+    <li><strong>Tiefe:</strong> Platte unter dem Feld, Szene mit Scheibe und Ringen, dünner Tuschgrund. Die Scheibe hängt an der Zahl gefüllter Zellen.</li>
+    <li><strong>Bewegung:</strong> Tupfer, Licht, Wassertropfen, Prüfen, Auftauchen, Ringe, trocknender Strich. Alles in CSS, Verzögerungen über Variablen je Zelle.</li>
+    <li><strong>Koi und Sakura:</strong> Koi mit Pausenregel, Zweig in der Leiste, Blütenblätter als Hilfenzähler, Siegel, der gelöste Moment.</li>
+    <li><strong>Aufbau:</strong> Streifen über dem Tablett, Ergebnis auf dem Tablett, breite Bildschirme mit Tablett rechts.</li>
+  </ol>
+  <h3>Was dabei zu beachten ist</h3>
+  <ul>
+    <li><strong>Platte und Verschieben:</strong> <code>useBoardView</code> setzt die Transformation auf den Rahmen des Feldes. Die Platte braucht dieselbe Transformation. Zwischen Platte und Feld darf kein gemeinsamer Stapelkontext entstehen, sonst liegt die Szene nicht mehr dazwischen. Das ist die einzige Stelle, an der die Tiefe in die Struktur eingreift.</li>
+    <li><strong>Unschärfe:</strong> Die Leiste nutzt schon <code>backdrop-filter</code>. Dazu kommen Tablett, Streifen, Dialog und Tür. Gleichzeitig sichtbar sind höchstens Leiste, Tablett und zwei Streifen. Wo ein Browser die Unschärfe nicht kann, deckt die Fläche stärker.</li>
+    <li><strong>Koi:</strong> Zwei kleine SVG, bewegt nur über <code>transform</code>. Sind sie abgetaucht, ruht ihre Animation. Dazu schlage ich eine Einstellung „Ruhige Bühne“ vor, die Koi und Ringe abschaltet.</li>
+    <li><strong>Tag und Nacht ohne doppelte Blöcke:</strong> Mit <code>light-dark()</code> steht jeder Token einmal da. Diese Seite ist so gebaut. Die zwei identischen Nacht-Blöcke in <code>globals.css</code> entfallen.</li>
+    <li><strong>Große Felder:</strong> Bei 14 × 14 sind es 196 Zellen. Darum kein Filter und keine Unschärfe je Zelle, außer kurz an der einen Ziffer, die gerade landet. Der Tuschgrund ist eine einzige Fläche.</li>
+    <li><strong>Hinweis-Ziffern:</strong> Der Spielstand muss sich merken, welche Zellen die App gefüllt hat. Das ändert <code>src/game/state.ts</code> und den Speicher und braucht Tests.</li>
+    <li><strong>Siegel:</strong> Die Schriften sind nur mit lateinischem Zeichensatz eingebunden. Das Zeichen im Siegel wird darum als SVG-Pfad gezeichnet.</li>
+    <li><strong>Blüten beim Lösen:</strong> Höchstens 16 Elemente, einmal, nur <code>transform</code> und <code>opacity</code>.</li>
+    <li><strong>Kontrast:</strong> Die Messung steht noch aus. Zu messen sind beide Themen, auch der ungünstigste Fall: helle Summe im Tuschgrund über der Scheibe und Tusche auf rot getöntem Glas. Ziel ist mindestens 4,5 zu 1.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Entschieden</h2>
+  <p>Für die Fragen ohne ausdrückliche Antwort gilt, was der Entwurf zeigt. So ist es gebaut.</p>
+  <ul>
+    <li><strong>Scheibe als Fortschritt:</strong> Sie steigt mit jeder gefüllten Zelle. Sie zeigt, wie voll das Feld ist, nicht was stimmt.</li>
+    <li><strong>Koi:</strong> In jeder Pause. Die Einstellung „Ruhige Bühne“ schaltet sie ab.</li>
+    <li><strong>Nacht:</strong> Rote Scheibe, kein Mond.</li>
+    <li><strong>Siegel:</strong> 和 (wa), das Zeichen für „Summe“ und „Harmonie“. Es steht im Siegel und auf der Scheibe des App-Symbols. In der App sind die Striche von Hand gezeichnet.</li>
+    <li><strong>Hinweis-Ziffern:</strong> Sie bleiben dauerhaft an einem Blütenblatt in der Zelle erkennbar.</li>
+    <li><strong>Farbwechsel:</strong> Blauschwarze Tusche, Zinnober als Hauptfarbe, Indigo nur für den Stift. Das App-Symbol ist gefolgt.</li>
+    <li><strong>Breite Bildschirme:</strong> Das Tablett steht rechts. Auf niedrigen, breiten Bildschirmen liegen die Streifen links daneben.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Offen</h2>
+  <ol>
+    <li><strong>Kontrast:</strong> Beide Themen sind noch nicht gemessen. Ziel ist mindestens 4,5 zu 1.</li>
+    <li><strong>Siegel gegenlesen:</strong> Wer Japanisch liest, sollte die gezeichnete Form von 和 und die Deutung einmal prüfen.</li>
+    <li><strong>Kombinationen über dem Tablett:</strong> Bei hohen Feldern decken die Streifen die unterste Zeile ab, solange sie offen sind.</li>
+    <li><strong>Sehr schmale Bildschirme:</strong> Bei 320 px Breite bricht der Kopf des Tabletts um und überlappt das Feld um etwa 10 px.</li>
+    <li><strong>Browser und Geräte:</strong> Geprüft ist Chromium. Safari, Firefox und echte Touch-Gesten stehen aus.</li>
+    <li><strong>App-Symbol:</strong> Es zeigt keinen Bezug zum Rätselgitter mehr. Auf einem echten Homescreen ist es noch nicht geprüft.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>Quellen</h2>
+  <ul>
+    <li>Tuschmalerei, Tonwerte und leere Fläche: <a href="https://en.wikipedia.org/wiki/Ink_wash_painting">Wikipedia, Ink wash painting</a>, <a href="https://aows.substack.com/p/how-the-art-of-japanese-ink-painting">AOWS, Japanese ink painting</a></li>
+    <li>Licht und Papier: <a href="https://en.wikipedia.org/wiki/In_Praise_of_Shadows">Wikipedia, In Praise of Shadows</a>, <a href="https://www.themarginalian.org/2015/05/28/in-praise-of-shadows-tanizaki/">The Marginalian über Tanizaki</a></li>
+    <li>Zinnober für Korrektur und Siegel: <a href="https://beyond-calligraphy.com/?p=10636">Beyond Calligraphy</a>, <a href="https://asia.si.edu/explore-art-culture/art-stories/colors/red">Smithsonian National Museum of Asian Art, Red</a></li>
+    <li>Herkunft des Rätsels: <a href="https://en.wikipedia.org/wiki/Kakuro">Wikipedia, Kakuro</a></li>
+    <li>Farbnamen: <a href="https://en.wikipedia.org/wiki/Traditional_colors_of_Japan">Wikipedia, Traditional colors of Japan</a></li>
+    <li>Papierschablonen für das Färben: <a href="https://risdmuseum.org/node/1619086">RISD Museum, Carved Paper</a>, <a href="https://artsandculture.google.com/story/QgVR1XVSx5phKg">Google Arts &amp; Culture, Ise Katagami</a>, <a href="https://fashionhistory.fitnyc.edu/katazome/">FIT Fashion History Timeline, Katazome</a></li>
+    <li>Tanchō: <a href="https://kodamakoifarm.com/variety/tancho">Kodama Koi Farm</a>, <a href="https://www.pondtrademag.com/language-of-koi-a-beautiful-accident/">Pond Trade Magazine</a></li>
+    <li>Sonnenflagge mit Strahlen: <a href="https://www.voanews.com/a/tokyo-olympics_why-japans-rising-sun-flag-provokes-olympic-ire/6208605.html">Voice of America</a>, <a href="https://thediplomat.com/2019/12/japan-korea-whats-in-a-flag">The Diplomat</a>, <a href="https://www.japantimes.co.jp/news/2019/10/08/national/japans-rising-sun-flag-bone-contention-south-korea">The Japan Times</a></li>
+    <li>Verläufe im Holzschnitt: <a href="https://www.famsf.org/stories/special-effects-japanese-prints">Fine Arts Museums of San Francisco, Special Effects in Japanese Prints</a></li>
+    <li>Korn und raue Kanten mit SVG-Filtern: <a href="https://developer.mozilla.org/en-US/docs/Web/SVG/Guides/Filters">MDN, SVG filters</a>, <a href="https://tympanus.net/codrops/2019/02/19/svg-filter-effects-creating-texture-with-feturbulence/">Codrops, feTurbulence</a>, <a href="https://www.smashingmagazine.com/2021/09/deep-dive-wonderful-world-svg-displacement-filtering/">Smashing Magazine, Displacement Filtering</a></li>
+  </ul>
+  <p class="note">Die Quellen sind Überblicksseiten und Blogs. Für Texte nach außen müssten die Aussagen zu Kalligrafie, Siegel, Katagami, Koi und Tanizaki an Fachliteratur geprüft werden.</p>
+</section>
+
+</main>
+
+<script>
+// ---------- Puzzle model (demo layout, '#' = block, digit = solution) ----------
+const LAYOUT = ["#######", "#13##79", "#214698", "##5218#", "#6897##", "#921357", "#84##91"];
+const N = LAYOUT[0].length;
+const DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+const NO_CELL = -1;
+const BUDS = [[118, 22], [80, 8], [66, 18], [34, 28], [26, 13], [4, 9]];
+// Same line icons as the app (src/components/Icon.tsx)
+const ICONS = {
+  menu: "M4 7h16M4 12h16M4 17h16",
+  close: "M6 6l12 12M18 6L6 18",
+  pen: "M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 3L8.5 19 4 20zM14.5 6l3 3",
+  eraser: "M9 19.5h11M4.7 15.3l9.6-9.6a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8l-8.8 8.8H7.3l-2.6-2.6a1.2 1.2 0 0 1 0-1.6zM9.5 10.5l4.5 4.5",
+  trash: "M4.5 7h15M10 7V4.5h4V7M6.5 7l1 12.5h9l1-12.5",
+  minus: "M6 12h12",
+  plus: "M6 12h12M12 6v12",
+};
+const TURN = cls => `<svg class="turn${cls}" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8h8a4.5 4.5 0 0 1 0 9H8M4 8l3.5-3.5M4 8l3.5 3.5"/></svg>`;
+const cells = [...LAYOUT.join("")].map(ch => ({ b: ch === "#", sol: +ch || 0, runs: [], cr: null, cd: null }));
+const white = cells.map((cell, i) => i).filter(i => !cells[i].b);
+const runs = [];
+
+// Collect runs in one direction; step is 1 (across) or N (down)
+function collectRuns(step, clueKey) {
+  cells.forEach((cell, i) => {
+    const prev = i - step;
+    const startsRun = !cell.b && (step === 1 ? i % N === 0 || cells[prev].b : prev < 0 || cells[prev].b);
+    if (!startsRun) return;
+    const run = { cells: [], sum: 0 };
+    for (let j = i; j < cells.length && !cells[j].b && (step === N || Math.floor(j / N) === Math.floor(i / N)); j += step) {
+      run.cells.push(j);
+      run.sum += cells[j].sol;
+    }
+    const id = runs.push(run) - 1;
+    run.cells.forEach(j => cells[j].runs.push(id));
+    cells[prev][clueKey] = id;
+  });
+}
+collectRuns(1, "cr");
+collectRuns(N, "cd");
+
+// ---------- Combination helpers (digit sets as bitmasks) ----------
+const bit = d => 1 << (d - 1);
+const maskDigits = m => DIGITS.filter(d => m & bit(d));
+const comboCache = {};
+function combos(sum, len) {
+  const key = sum + "/" + len;
+  if (!comboCache[key]) {
+    comboCache[key] = [];
+    for (let m = 1; m < 512; m++) {
+      const ds = maskDigits(m);
+      if (ds.length === len && ds.reduce((a, b) => a + b, 0) === sum) comboCache[key].push(m);
+    }
+  }
+  return comboCache[key];
+}
+const fittingCombos = (st, run) => {
+  const placed = run.cells.reduce((m, j) => (st.v[j] ? m | bit(st.v[j]) : m), 0);
+  return combos(run.sum, run.cells.length).filter(m => (m & placed) === placed);
+};
+const isWrong = (st, i) => st.v[i] !== 0 && st.v[i] !== cells[i].sol;
+
+// ---------- Small DOM helpers ----------
+const $ = id => document.getElementById(id);
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const petal = (cls = "") => `<svg class="${cls}" viewBox="-12 -29 24 30" aria-hidden="true"><use href="#pt"/></svg>`;
+const rand = (min, max) => min + Math.random() * (max - min);
+// Restarts a CSS animation that is bound to a class
+function replay(el, cls) {
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+}
+document.querySelectorAll("[data-turn]").forEach(host => (host.innerHTML = TURN(host.dataset.turn)));
+document.querySelectorAll("[data-icon]").forEach(host => (host.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[host.dataset.icon]}"/></svg>`));
+
+// ---------- Scene under the sheet: disc, water rings and two koi ----------
+// Koi seen from above, head up. The white one is a Tanchō: its only marking is one red spot on the head.
+const koi = kind => `<div class="orbit ${kind}"><svg class="koi" viewBox="0 0 72 140">
+  <g class="tail"><path class="fin" d="M36 93C42 108 51 121 58 136C49 131 41 128 36 121C31 128 23 131 14 136C21 121 30 108 36 93Z"/></g>
+  <path class="fin" d="M21 30C10 32 2 44 6 58C15 54 22 46 23 38ZM51 30C62 32 70 44 66 58C57 54 50 46 49 38Z"/>
+  <path d="M36 5C46 5 52 19 52 35C52 60 44 84 38 100L34 100C28 84 20 60 20 35C20 19 26 5 36 5Z"/>
+  <path class="spine" d="M36 46C37.5 58 37.5 72 36 88"/>
+  ${kind === "tancho" ? '<ellipse class="spot" cx="36" cy="21" rx="7.5" ry="7"/>' : ""}
+  <circle class="eye" cx="25.5" cy="15" r="1.5"/><circle class="eye" cx="46.5" cy="15" r="1.5"/>
+</svg></div>`;
+document.querySelectorAll(".scene").forEach(host => (host.innerHTML = `<div class="pool"><i class="rings"></i><i class="sun"></i><div class="kois">${koi("tancho")}${koi("kuro")}</div></div><i class="mist"></i>`));
+
+// ---------- Renderers shared by all mockups ----------
+// fx names what just happened, so only that cell animates: fresh, gone, hinted (cell index), moved (selection changed)
+function renderBoard(host, st, { highlight = false, interactive = false, fx = {} } = {}) {
+  host.style.setProperty("--n", N);
+  const sel = highlight ? st.sel : NO_CELL;
+  const lit = new Set(sel < 0 ? [] : cells[sel].runs.flatMap(id => runs[id].cells));
+  const clue = (id, cls) => (id == null ? "" : `<span class="${cls}">${runs[id].sum}</span>`);
+  host.innerHTML = cells.map((cell, i) => {
+    if (cell.b) return `<div class="c b${cell.cr != null || cell.cd != null ? " clue" : ""}">${clue(cell.cr, "cr")}${clue(cell.cd, "cd")}</div>`;
+    const v = st.v[i];
+    const dist = Math.abs(i % N - sel % N) + Math.abs(Math.floor(i / N) - Math.floor(sel / N));
+    const cls = ["c",
+      i === sel ? "sel" : lit.has(i) && "run",
+      lit.has(i) && fx.moved && "lit",
+      st.checked && isWrong(st, i) && "err",
+      st.h[i] && "h",
+      i === fx.fresh && "new", i === fx.gone && "gone", i === fx.hinted && "hintnow",
+    ].filter(Boolean).join(" ");
+    const notes = st.n[i] ? `<span class="nt">${DIGITS.map(d => `<i>${st.n[i] & bit(d) ? d : ""}</i>`).join("")}</span>` : "";
+    const body = v ? `<span class="v">${v}</span>${st.h[i] ? petal("hp") : ""}` : notes;
+    const tag = interactive ? "button" : "div";
+    const attrs = interactive ? ` type="button" tabindex="-1" data-i="${i}" aria-label="Zeile ${Math.floor(i / N)}, Spalte ${i % N}${v ? ", " + v : ", leer"}"` : "";
+    return `<${tag} class="${cls}" style="--x:${i % N};--d:${dist}"${attrs}>${body}</${tag}>`;
+  }).join("");
+}
+// The twig carries its buds from the start and tells nothing. It only blooms once the puzzle is solved.
+function renderTwig(host, st, solvedNow = false) {
+  const marks = BUDS.map(([x, y], k) => st.solved
+    ? `<use href="#blossom" class="bloom${solvedNow ? " open" : ""}" style="--k:${k}" x="${x - 8}" y="${y - 8}" width="16" height="16"/>`
+    : `<circle class="bud" cx="${x}" cy="${y}" r="2.6"/>`).join("");
+  host.innerHTML = `<path d="M140 24C112 20 92 27 66 18C48 12 30 16 4 9" stroke-width="2.4"/><path d="M96 23C92 14 86 10 80 8M50 14C46 22 40 26 34 28M40 14C36 12 31 12 26 13" stroke-width="1.5"/>${marks}`;
+  host.setAttribute("aria-label", st.solved ? "Der Zweig blüht" : "Der Zweig trägt Knospen");
+}
+const digitKeys = (tag, attrs = "") => DIGITS.map(d => `<${tag}${attrs} class="key" data-d="${d}" style="--cx:${(d - 1) % 3};--cy:${Math.floor((d - 1) / 3)}"><span>${d}</span></${tag}>`).join("");
+// A stroke is a flat list of points in cells: x0, y0, x1, y1, …  A single point becomes a dot.
+const strokePath = stroke => stroke.reduce((d, v, k) => d + (k % 2 ? ` ${v}` : `${k ? "L" : "M"}${v}`), "") + (stroke.length === 2 ? `L${stroke[0]} ${stroke[1]}` : "");
+
+// ---------- Prototype state ----------
+const at = (r, c) => r * N + c;
+const game = {};
+function resetGame() {
+  Object.assign(game, {
+    v: Array(N * N).fill(0), n: Array(N * N).fill(0), h: Array(N * N).fill(false), sel: NO_CELL, noteMode: false,
+    undo: [], redo: [], showCombos: false, checked: false, aids: 0, solved: false, tool: null, armed: false,
+    ink: [[3.14, 3.9, 3.5, 3.95, 3.95, 3.96, 4.4, 3.93, 4.86, 3.87]],
+  });
+  [[1, 1], [1, 2], [1, 5], [1, 6], [2, 1], [2, 2], [2, 5], [2, 6], [4, 1], [5, 6], [6, 5], [6, 6]].forEach(([r, c]) => (game.v[at(r, c)] = cells[at(r, c)].sol));
+  [[2, 3, [3, 4, 6, 7]], [2, 4, [4, 6]], [3, 3, [1, 2]], [3, 4, [1, 2]]].forEach(([r, c, ds]) => (game.n[at(r, c)] = ds.reduce((m, d) => m | bit(d), 0)));
+}
+resetGame();
+const DEMO_CELL = at(2, 3);
+const snapshot = { ...JSON.parse(JSON.stringify(game)), sel: DEMO_CELL };
+
+const app = $("app"), board = $("board"), sheet = $("sheet"), pad = $("pad"), dock = $("dock"), ink = $("ink"), scene = $("scene");
+pad.innerHTML = digitKeys("button", ' type="button"');
+
+const runLabel = (run, k) => `${k ? "↓" : "→"} ${run.sum} in ${run.cells.length}`;
+const aidsText = () => (game.aids ? `Gelöst mit ${game.aids} ${game.aids === 1 ? "Hilfe" : "Hilfen"}` : "Gelöst ohne Hilfen");
+function statusText() {
+  if (game.solved) return "";
+  const wrong = white.filter(i => isWrong(game, i)).length;
+  if (game.checked) return wrong ? `${wrong} ${wrong === 1 ? "Eintrag ist" : "Einträge sind"} falsch.` : "Bisher ist alles richtig.";
+  return white.every(i => game.v[i]) ? "Noch nicht richtig." : "";
+}
+
+function drawInk(wet = -1) {
+  ink.innerHTML = game.ink.map((stroke, k) => `<path${k === wet ? ' class="wet"' : ""} d="${strokePath(stroke)}"/>`).join("");
+}
+
+// What lies on the tray depends on what the player is doing; with nothing to do it is gone
+const trayMode = () => (game.tool ? "sketch" : game.solved ? "solved" : game.sel === NO_CELL ? null : "play");
+function draw(fx = {}) {
+  const hasCell = game.sel !== NO_CELL;
+  renderBoard(board, game, { highlight: hasCell && !game.solved, interactive: true, fx });
+  renderTwig($("twig"), game, fx.solvedNow);
+
+  const shown = Math.min(game.aids, 8);
+  $("fallen").innerHTML = Array.from({ length: shown }, (_, k) => petal(fx.aid && k === shown - 1 ? "drop" : "")).join("") + (game.aids > 8 ? `<span>+${game.aids - 8}</span>` : "");
+  $("fallen").setAttribute("aria-label", game.aids ? `${game.aids} ${game.aids === 1 ? "Hilfe" : "Hilfen"}` : "");
+
+  // Tray: one of three sets of controls
+  const mode = trayMode();
+  if (mode && dock.hidden) replay(dock, "rise");
+  dock.hidden = !mode;
+  for (const id of ["play", "sketch", "solved"]) $(id).hidden = id !== mode;
+  app.toggleAttribute("data-drawing", game.tool !== null);
+  $("pen").setAttribute("aria-pressed", game.tool !== null);
+  // The disc rises with every filled cell, right or wrong. The koi only show while nobody is working on a cell.
+  app.style.setProperty("--p", app.classList.contains("making") ? 0 : white.filter(i => game.v[i]).length / white.length);
+  app.classList.toggle("calc", mode === "play" || mode === "sketch");
+
+  const selRuns = hasCell ? cells[game.sel].runs.map(id => runs[id]) : [];
+  if (mode === "play") {
+    const asks = [["combos", "Kombinationen", game.showCombos], ["check", "Prüfen"], ["hint", "Hinweis"]]
+      .map(([kind, label, pressed]) => `<button type="button" class="ask" data-ask="${kind}"${pressed == null ? "" : ` aria-pressed="${pressed}"`}>${label}</button>`).join("");
+    $("read").innerHTML = `<span class="sums">${selRuns.map(runLabel).join(" · ")}</span><span class="asks">${asks}</span>`;
+    $("notes").setAttribute("aria-pressed", game.noteMode);
+    pad.classList.toggle("notes", game.noteMode);
+    $("undo").disabled = !game.undo.length;
+    $("redo").disabled = !game.redo.length;
+  }
+  if (mode === "sketch") {
+    document.querySelectorAll("#sketch [data-tool]").forEach(key => key.setAttribute("aria-pressed", key.dataset.tool === game.tool));
+    $("clear").disabled = !game.ink.length;
+    $("clear-label").textContent = game.armed ? "Wirklich alles?" : "Alles löschen";
+  }
+  if (mode === "solved") $("result").innerHTML = `<span class="seal${fx.solvedNow ? " stamp" : ""}" aria-hidden="true"><span>和</span></span><span><b>${aidsText()}</b>7 × 7 · Mittel · 12:47</span>`;
+
+  // Above the tray: whatever was asked for, as slips of paper
+  const slips = mode !== "play" || !game.showCombos ? "" : selRuns.map((run, k) => {
+    const fits = fittingCombos(game, run);
+    const chips = fits.slice(0, 8).map(m => `<span>${maskDigits(m).join("")}</span>`).join("") + (fits.length > 8 ? `<span>+${fits.length - 8}</span>` : "");
+    return `<div class="slip"><b>${runLabel(run, k)}</b><div class="chips">${chips || "<span>keine</span>"}</div></div>`;
+  }).join("");
+  const status = statusText();
+  $("float").innerHTML = slips || (status ? `<div class="slip status">${status}</div>` : "");
+}
+
+// Blossoms drift through the frame once, with the light, towards the lower left
+function petalStorm(count = 16) {
+  if (reducedMotion) return;
+  const layer = document.createElement("div");
+  layer.className = "petals";
+  layer.innerHTML = Array.from({ length: count }, () =>
+    `<i style="--x:${rand(8, 104)}%;--dx:${rand(-130, -20)}px;--fall:${app.offsetHeight + 40}px;--t:${rand(2.6, 4.4)}s;--dl:${rand(0.3, 1.5)}s;--s:${rand(0.6, 1.2)};--r:${rand(200, 620)}deg">${petal()}</i>`).join("");
+  app.append(layer);
+  setTimeout(() => layer.remove(), 6200);
+}
+
+// Draws the board and reacts to a full grid: solved, or full but wrong
+function settle(fx = {}) {
+  if (white.every(i => game.v[i] === cells[i].sol)) {
+    Object.assign(game, { solved: true, showCombos: false, checked: false });
+    draw({ ...fx, solvedNow: true });
+    replay(board, "solved");
+    petalStorm();
+    return;
+  }
+  if (fx.fresh >= 0 && white.every(i => game.v[i])) {
+    game.showCombos = false;
+    replay(sheet, "cloud");
+  }
+  draw(fx);
+}
+const canPlay = () => !game.solved && game.sel !== NO_CELL;
+function commit(change) {
+  game.undo.push(JSON.stringify([game.v, game.n, game.h]));
+  game.redo = [];
+  game.checked = false;
+  change();
+}
+// Help on request: every request counts as one aid and costs a petal
+function ask(kind) {
+  if (!canPlay()) return;
+  if (kind === "hint") {
+    const i = game.sel;
+    if (game.v[i] === cells[i].sol) return;
+    commit(() => { game.v[i] = cells[i].sol; game.n[i] = 0; game.h[i] = true; });
+    game.aids++;
+    return settle({ hinted: i, aid: true });
+  }
+  if (kind === "check") Object.assign(game, { checked: true, showCombos: false });
+  else game.showCombos = !game.showCombos;
+  const counts = kind === "check" || game.showCombos;
+  if (counts) game.aids++;
+  draw({ aid: counts });
+  if (kind === "check") replay(board, "checking");
+}
+function select(i) {
+  if (i === game.sel || game.solved) return;
+  game.sel = i;
+  game.showCombos = false;
+  draw({ moved: true });
+}
+function enter(d) {
+  if (!canPlay()) return;
+  const i = game.sel, before = game.v[i];
+  commit(() => {
+    if (game.noteMode && !before) { game.n[i] ^= bit(d); return; }
+    game.v[i] = before === d ? 0 : d;
+    game.n[i] = 0;
+    game.h[i] = false;
+  });
+  settle({ fresh: game.v[i] && game.v[i] !== before ? i : -1, gone: before && !game.v[i] ? i : -1 });
+}
+function erase() {
+  if (!canPlay()) return;
+  const i = game.sel, had = game.v[i];
+  commit(() => { game.v[i] = 0; game.n[i] = 0; game.h[i] = false; });
+  draw({ gone: had ? i : -1 });
+}
+// Moves one step between the undo and redo stacks
+function travel(from, to) {
+  if (game.solved || !from.length) return;
+  to.push(JSON.stringify([game.v, game.n, game.h]));
+  [game.v, game.n, game.h] = JSON.parse(from.pop());
+  game.checked = false;
+  draw();
+}
+const undo = () => travel(game.undo, game.redo);
+const redo = () => travel(game.redo, game.undo);
+function toggleNotes() { game.noteMode = !game.noteMode; draw(); }
+function move(step) {
+  if (game.sel === NO_CELL) return select(white[0]);
+  for (let j = game.sel + step; j >= 0 && j < cells.length; j += step) {
+    if (Math.abs(step) === 1 && Math.floor(j / N) !== Math.floor(game.sel / N)) break;
+    if (!cells[j].b) { select(j); break; }
+  }
+}
+function setTool(tool) {
+  Object.assign(game, { tool, armed: false });
+  draw();
+}
+function restart(prepare = () => {}) {
+  resetGame();
+  prepare();
+  board.classList.remove("solved", "checking");
+  drawInk();
+  draw();
+}
+function setMenu(open) {
+  if (open === app.classList.contains("open")) return;
+  app.classList.toggle("open", open);
+  $("door").inert = !open;
+  $("more").setAttribute("aria-expanded", open);
+  (open ? $("door-new") : $("more")).focus({ preventScroll: true });
+}
+function setDialog(open) {
+  app.classList.toggle("asking", open);
+  $("dialog").inert = !open;
+  if (open) $("start").focus({ preventScroll: true });
+}
+const closeLayers = () => { setMenu(false); setDialog(false); };
+// The app waits for its generator here. The prototype stages that wait, so the koi get their turn.
+const MAKING_MS = reducedMotion ? 0 : 1900;
+let makingTimer = 0;
+function startGame() {
+  setDialog(false);
+  $("demo-tip").textContent = "Die letzte Ziffer setzt du selbst.";
+  clearTimeout(makingTimer);
+  app.classList.add("making");
+  restart();
+  // One extra lap on top of the slow orbit; it ends where it began, so nothing jumps afterwards
+  if (MAKING_MS) scene.querySelector(".kois").animate({ rotate: ["0deg", "360deg"] }, { duration: MAKING_MS, easing: "ease-in-out" });
+  makingTimer = setTimeout(() => {
+    app.classList.remove("making");
+    draw();
+    for (const layer of [$("plate"), sheet]) replay(layer, "surface");
+  }, MAKING_MS);
+}
+// Rings on the water where the stage was touched; they pass under the sheet
+function ripple(e) {
+  if (reducedMotion) return;
+  const box = app.getBoundingClientRect();
+  const rings = document.createElement("div");
+  rings.className = "ripple";
+  rings.style.cssText = `left:${e.clientX - box.left}px;top:${e.clientY - box.top}px`;
+  rings.innerHTML = [0, 1, 2].map(k => `<i style="--k:${k}"></i>`).join("");
+  scene.append(rings);
+  setTimeout(() => rings.remove(), 1800);
+}
+
+// ---------- Handwritten notes ----------
+const cellPoint = e => {
+  const box = ink.getBoundingClientRect();
+  return [(e.clientX - box.left) / box.width * N, (e.clientY - box.top) / box.height * N].map(value => Math.round(value * 100) / 100);
+};
+// The eraser takes away every stroke that passes close to the pointer
+function eraseInk([x, y]) {
+  game.ink = game.ink.filter(stroke => !stroke.some((value, k) => k % 2 === 0 && Math.hypot(value - x, stroke[k + 1] - y) < 0.25));
+}
+let liveStroke = null;
+function inkMove(e) {
+  if (game.tool === "eraser") eraseInk(cellPoint(e));
+  else liveStroke.push(...cellPoint(e));
+  drawInk();
+}
+ink.addEventListener("pointerdown", e => {
+  ink.setPointerCapture(e.pointerId);
+  liveStroke = [];
+  if (game.tool === "pen") game.ink.push(liveStroke);
+  inkMove(e);
+});
+ink.addEventListener("pointermove", e => { if (liveStroke) inkMove(e); });
+for (const type of ["pointerup", "pointercancel"]) ink.addEventListener(type, () => {
+  if (!liveStroke) return;
+  liveStroke = null;
+  drawInk(game.tool === "pen" ? game.ink.length - 1 : -1);
+  draw();
+});
+
+// ---------- Wiring ----------
+board.addEventListener("click", e => {
+  const cell = e.target.closest("[data-i]");
+  if (!cell) return;
+  select(+cell.dataset.i);
+  board.focus({ preventScroll: true });
+});
+// A tap beside the sheet stirs the water and puts the controls away
+$("stage").addEventListener("click", e => {
+  if (e.target !== e.currentTarget || game.tool) return;
+  ripple(e);
+  select(NO_CELL);
+});
+// Depth: the scene lags a little behind the pointer. In the app this belongs to panning the board.
+app.addEventListener("pointermove", e => {
+  if (e.pointerType !== "mouse" || reducedMotion) return;
+  const box = app.getBoundingClientRect();
+  app.style.setProperty("--px", (0.5 - (e.clientX - box.left) / box.width).toFixed(2));
+  app.style.setProperty("--py", (0.5 - (e.clientY - box.top) / box.height).toFixed(2));
+});
+// New game dialog: sizes and levels as in the app; one option per group is picked
+$("sizes").innerHTML = [[6, 6], [8, 8], [10, 10], [9, 13], [14, 14]].map(([w, h]) => `<button type="button" class="key" aria-pressed="${w === 8}"><i style="--w:${w};--h:${h}"></i>${w} × ${h}</button>`).join("");
+$("levels").innerHTML = ["Leicht", "Mittel", "Schwer"].map(label => `<button type="button" class="key" aria-pressed="${label === "Mittel"}">${label}</button>`).join("");
+for (const group of document.querySelectorAll(".opts")) group.addEventListener("click", e => {
+  const picked = e.target.closest("button");
+  if (picked) for (const key of group.children) key.setAttribute("aria-pressed", key === picked);
+});
+$("read").addEventListener("click", e => { const b = e.target.closest("[data-ask]"); if (b) ask(b.dataset.ask); });
+pad.addEventListener("click", e => { const b = e.target.closest("[data-d]"); if (b) enter(+b.dataset.d); });
+$("sketch").addEventListener("click", e => { const b = e.target.closest("[data-tool]"); if (b) setTool(b.dataset.tool); });
+Object.entries({
+  undo, redo, erase, notes: toggleNotes, start: startGame,
+  again: () => setDialog(true), "demo-new": () => setDialog(true), "dialog-close": () => setDialog(false),
+  pen: () => setTool(game.tool ? null : "pen"),
+  // Clearing cannot be undone, so it takes a second tap
+  clear: () => {
+    if (game.armed) game.ink = [];
+    game.armed = !game.armed;
+    drawInk();
+    draw();
+  },
+  more: () => setMenu(true), veil: closeLayers, "door-close": () => setMenu(false),
+  "door-new": () => { setMenu(false); setDialog(true); },
+  // Fills everything but one cell, so the last digit and the solved moment stay with the visitor
+  "demo-almost": () => {
+    restart(() => {
+      white.forEach(i => (game.v[i] = cells[i].sol));
+      game.sel = DEMO_CELL;
+      game.v[game.sel] = 0;
+      game.n.fill(0);
+    });
+    $("demo-tip").textContent = `Es fehlt nur noch die ${cells[game.sel].sol} in der gewählten Zelle. Eine andere Ziffer zeigt, was bei „voll, aber falsch“ passiert.`;
+  },
+}).forEach(([id, action]) => $(id).addEventListener("click", action));
+
+const KEYS = { ArrowLeft: () => move(-1), ArrowRight: () => move(1), ArrowUp: () => move(-N), ArrowDown: () => move(N), Backspace: erase, Delete: erase, n: toggleNotes, z: undo, k: () => ask("combos"), Escape: closeLayers };
+app.addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const action = KEYS[e.key] || KEYS[e.key.toLowerCase()] || (/^[1-9]$/.test(e.key) ? () => enter(+e.key) : null);
+  if (!action) return;
+  e.preventDefault();
+  action();
+});
+
+// ---------- Theme switch for the whole page ----------
+document.querySelectorAll("[data-theme-set]").forEach(button => button.addEventListener("click", () => {
+  const theme = button.dataset.themeSet;
+  if (theme) document.documentElement.dataset.theme = theme;
+  else delete document.documentElement.dataset.theme;
+  document.querySelectorAll("[data-theme-set]").forEach(other => other.setAttribute("aria-pressed", other === button));
+}));
+
+// ---------- Swatches: the values are read from the CSS tokens, so they cannot drift apart ----------
+const SWATCHES = [
+  ["washi", "Washi", "Papier, Zellen, Tasten"], ["ground", "Wasser", "Fläche unter dem Blatt"], ["plate", "Platte", "Dunkler Grund unter der dünnen Tusche"],
+  ["disc", "Scheibe", "Sonne unter dem Blatt, Fleck des Koi"],
+  ["light", "Licht", "Gewählte Summen"], ["glow", "Lichtfleck", "Gewählte Zelle"],
+  ["sumi-1", "Sumi 1", "Ziffern, Text"], ["sumi-2", "Sumi 2", "Zweig, Türrahmen, Tuschgrund vor dem Verdünnen"],
+  ["sumi-3", "Sumi 3", "Notizen, Nebentext"], ["sumi-4", "Sumi 4", "Linien, Wassertropfen"], ["sumi-5", "Sumi 5", "Haarlinien"],
+  ["sakura", "Sakura", "Blüten, nur als Fläche"], ["beni", "Beni", "Rahmen, Unterstriche, Knospen"], ["shu", "Shu", "Siegel und Korrektur"],
+  ["ai", "Ai", "Handnotizen"],
+];
+const toHex = rgb => "#" + rgb.match(/\d+/g).slice(0, 3).map(part => (+part).toString(16).padStart(2, "0")).join("");
+$("swatches").innerHTML = SWATCHES.map(([token, name, role]) =>
+  `<div class="sw"><div>${["light", "dark"].map(scheme => `<i style="color-scheme:${scheme};background:var(--${token})"></i>`).join("")}</div><b>${name}</b><span>${role}</span><code></code></div>`).join("");
+document.querySelectorAll(".sw").forEach(swatch => {
+  swatch.querySelector("code").textContent = [...swatch.querySelectorAll("i")].map(probe => toHex(getComputedStyle(probe).backgroundColor)).join(" · ");
+});
+// The opacity table reads its figures from the tokens as well
+const probe = document.body.appendChild(document.createElement("i"));
+document.querySelectorAll("[data-alpha]").forEach(cell => {
+  const [day, night] = ["light", "dark"].map(scheme => {
+    probe.style.cssText = `color-scheme:${scheme};background:var(--${cell.dataset.alpha})`;
+    return Math.round((getComputedStyle(probe).backgroundColor.match(/[\d.]+/g)[3] ?? 1) * 100);
+  });
+  cell.textContent = (day === night ? `${day} %` : `${day} % am Tag, ${night} % in der Nacht`) + (cell.dataset.suffix ?? "");
+});
+probe.remove();
+
+// ---------- Static landscape mockup ----------
+renderBoard($("desk-board"), snapshot, { highlight: true });
+renderTwig($("desk-twig"), snapshot);
+$("desk-pad").innerHTML = digitKeys("span");
+$("desk-tools").innerHTML = [TURN(""), TURN(" redo"), "Löschen", "Notizen"].map(label => `<span class="key" style="height:40px">${label}</span>`).join("");
+
+drawInk();
+draw();
+</script>
+</body>
+</html>

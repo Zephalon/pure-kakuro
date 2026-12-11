@@ -1,0 +1,336 @@
+/*
+ * The screen is still water. Three depths lie on it: the scene under the sheet,
+ * the sheet itself, and frosted glass for everything above it.
+ */
+.screen {
+  --bar-height: 3.5rem;
+  --edge: 0.75rem;
+  --gap: 0.5rem;
+  /*
+   * Room kept clear for the dock: below the sheet on upright screens, beside it
+   * on wide ones. The board is fitted into what is left, so it does not move
+   * when the dock comes and goes.
+   */
+  --dock-below: 10.75rem;
+  --dock-beside: 0rem;
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    var(--grain),
+    linear-gradient(var(--page), var(--ground));
+}
+
+@media (min-width: 40rem) and (min-aspect-ratio: 5/4) {
+  .screen {
+    --dock-below: 0rem;
+    --dock-beside: 15.5rem;
+  }
+}
+
+/*
+ * The stage for the board. Its padding is the area the bar and the dock may
+ * cover; the board is fitted and centred in what remains, and from there moved
+ * and enlarged by hand (see useBoardView, which reads this padding).
+ *
+ * It is one stacking context for three layers: the plate of the board at the
+ * bottom, the scene above it, the cells of the board on top.
+ */
+.viewport {
+  --board-available-height: 100cqh;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: calc(var(--bar-height) + env(safe-area-inset-top) + 0.25rem) calc(var(--edge) + var(--dock-beside))
+    calc(max(var(--dock-below), var(--edge)) + env(safe-area-inset-bottom)) var(--edge);
+  container-type: size;
+  /* Being a size container does not make a stacking context; without one the layers would rise above bar and dock. */
+  isolation: isolate;
+  overflow: hidden;
+  cursor: grab;
+  /* Every gesture on the stage is ours: the browser neither scrolls nor zooms the page. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.viewport[data-tool],
+.viewport[data-tool] * {
+  cursor: crosshair;
+}
+
+/* Upright lettering in the free corner beside the sheet. It lies under the sheet, so an enlarged board covers it. */
+.mark {
+  position: absolute;
+  top: calc(var(--bar-height) + env(safe-area-inset-top) + 1.25rem);
+  right: calc(var(--dock-beside) + var(--edge) + 1.25rem);
+  z-index: 1;
+  display: none;
+  align-items: center;
+  gap: 0.625rem;
+  letter-spacing: 0.06em;
+  writing-mode: vertical-rl;
+  pointer-events: none;
+}
+
+@media (min-width: 64rem) and (min-aspect-ratio: 5/4) {
+  .mark {
+    display: flex;
+  }
+}
+
+/* While a puzzle is made, its announcement stands alone above the disc. */
+.making {
+  position: absolute;
+  inset: 38% 0 auto;
+  margin: 0;
+  font: 700 1.1875rem / 1.2 var(--font-display);
+  text-align: center;
+  pointer-events: none;
+  /* Most puzzles are ready before anyone could read this, so it takes its time to appear. */
+  animation: announce 0.3s 0.25s both;
+}
+
+@keyframes announce {
+  from {
+    opacity: 0;
+  }
+}
+
+.bar {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: calc(var(--bar-height) + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) var(--gap) 0;
+  box-shadow: inset 0 -1px 0 var(--glass-edge);
+}
+
+/* Info line and twig: what the sheet is, and what it has cost. With scoring it is one button that opens the tally. */
+.account {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.account {
+  cursor: pointer;
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0.25rem;
+  color: var(--sumi-3);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.info b {
+  color: var(--sumi-1);
+  font-weight: 600;
+}
+
+/* A dot on the menu button says that something new waits inside. */
+.badged {
+  position: relative;
+}
+
+.badged::after {
+  content: "";
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--shu);
+}
+
+@media (pointer: coarse) {
+  .mouseOnly {
+    display: none;
+  }
+}
+
+/* Slips and dock lie over the lower edge of the stage; beside them the board stays reachable. */
+.bottom {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gap);
+  padding: 0 var(--gap) calc(var(--gap) + env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+
+.float,
+.dock {
+  width: min(100%, 28rem);
+}
+
+/* What the app says on request: the status, and the combinations as slips. */
+.float {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.float > *,
+.dock {
+  pointer-events: auto;
+}
+
+.status {
+  align-self: center;
+  margin: 0;
+  padding: 0.4375rem 0.875rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.status:empty {
+  display: none;
+}
+
+/* Announced, but not shown: what it says is already on the screen in another place. */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The dock is a tray of glass that slides in from below. It names a container, so its contents can follow its width. */
+.dock {
+  container: dock / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.625rem;
+  border-radius: var(--radius-panel);
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    -6px 10px 24px var(--shade);
+  animation: rise 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(1.125rem);
+    opacity: 0;
+  }
+}
+
+/* On wide screens the dock stands at the right edge, where the thumb of the right hand rests. */
+@media (min-width: 40rem) and (min-aspect-ratio: 5/4) {
+  .bottom {
+    inset: calc(var(--bar-height) + env(safe-area-inset-top)) 0 0 auto;
+    align-items: stretch;
+    justify-content: flex-end;
+    width: calc(var(--dock-beside) + var(--edge));
+    padding: var(--gap) var(--edge) calc(var(--edge) + env(safe-area-inset-bottom)) 0;
+  }
+
+  .dock {
+    gap: 0.625rem;
+  }
+}
+
+/* A wide screen that is low, like a phone on its side, has no room above the dock: the slips lie to its left. */
+@media (min-width: 40rem) and (min-aspect-ratio: 5/4) and (max-height: 32rem) {
+  .bottom {
+    inset: auto 0 0;
+    flex-direction: row;
+    align-items: flex-end;
+    width: auto;
+    padding-left: var(--edge);
+  }
+
+  .float {
+    flex: 0 1 18rem;
+  }
+
+  .dock {
+    flex: none;
+    width: var(--dock-beside);
+  }
+}
+
+/* Solved: seal, result and the way on lie together on the dock. */
+.result {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.25rem 0.125rem;
+  font-size: 1.625rem;
+}
+
+.result p {
+  margin: 0;
+  color: var(--sumi-3);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.result b {
+  display: block;
+  color: var(--sumi-1);
+  font: 700 1.1875rem / 1.2 var(--font-display);
+}
+
+/* The new total stands across from the seal, as the last line of an account does. */
+.result .total {
+  margin-left: auto;
+  text-align: right;
+}
+
+.stamp {
+  animation: stamp 0.26s cubic-bezier(0.3, 1.5, 0.5, 1) 0.5s both;
+}
+
+@keyframes stamp {
+  from {
+    transform: scale(1.9) rotate(-12deg);
+    opacity: 0;
+  }
+}
+
+.again {
+  height: 3.375rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dock,
+  .stamp,
+  .making {
+    animation: none;
+  }
+}
+
+/* On paper only the print sheet shows. */
+@media print {
+  .screen {
+    display: none;
+  }
+}

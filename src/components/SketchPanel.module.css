@@ -1,0 +1,27 @@
+.panel {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+.panel > button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  height: 4rem;
+  padding: 0 0.2rem;
+  font-size: 0.8125rem;
+}
+
+@container dock (max-width: 17rem) {
+  .panel {
+    grid-template-columns: 1fr;
+  }
+
+  .panel > button {
+    flex-direction: row;
+    height: 2.75rem;
+  }
+}

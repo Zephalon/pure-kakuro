@@ -1,0 +1,18 @@
+/* Sized by the font size of its surroundings; the edge is rough like a stamp on paper. */
+.seal {
+  flex: none;
+  width: 1.5em;
+  height: 1.5em;
+  fill: none;
+  stroke: var(--on-shu);
+  stroke-width: 1.75;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+  filter: url(#rough);
+  transform: rotate(-3deg);
+}
+
+.ground {
+  fill: var(--shu);
+  stroke: none;
+}

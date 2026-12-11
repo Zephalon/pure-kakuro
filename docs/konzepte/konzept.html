@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kakuro App Konzept</title>
+<meta name="claude:search" content="Konzept für eine eigenständige Kakuro-App als installierbare Web-App mit Next.js und TypeScript. Die Seite enthält einen klickbaren Spielfeld-Prototyp mit Hilfen nur auf Anfrage, Entwürfe für Neues Spiel, Desktop und Druckansicht sowie Interaktionskonzept, Architektur, Risiken und offene Entscheidungen. Auch bekannt als Kreuzsummen-Rätsel oder Cross Sums.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&family=Shippori+Mincho:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one reading column for the concept, breaking out to full width for mockups. */
+:root{
+  --bg:#f3f4f1; --surface:#ffffff; --ink:#1c2540; --muted:#5b6480; --line:#d8dce6; --accent:#cf3b26; --tint:#e6e9f3;
+  --display:"Shippori Mincho","Hiragino Mincho ProN",Georgia,serif;
+  --body:"Schibsted Grotesk","Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#131725;--surface:#1c2133;--ink:#e9ecf5;--muted:#9aa3bd;--line:#2f3652;--accent:#ff7c5e;--tint:#262d45;color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#131725;--surface:#1c2133;--ink:#e9ecf5;--muted:#9aa3bd;--line:#2f3652;--accent:#ff7c5e;--tint:#262d45;color-scheme:dark}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 var(--body)}
+main{max-width:1080px;margin:0 auto;padding:40px 20px 80px;display:flex;flex-direction:column;gap:56px}
+section{display:flex;flex-direction:column;gap:18px}
+h1,h2{font-family:var(--display);font-weight:700;text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(34px,6vw,54px)}
+h2{font-size:clamp(24px,3.4vw,32px)}
+h3{font:600 17px/1.3 var(--body);margin:0}
+p,ul,ol{margin:0;max-width:68ch}
+ul,ol{padding-left:1.2em;display:flex;flex-direction:column;gap:6px}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lead{font-size:20px;color:var(--muted)}
+.kicker{font:600 13px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px;display:flex;flex-direction:column;gap:6px}
+.card p{font-size:15px;color:var(--muted)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--muted);font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+code{font:500 .88em ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--tint);padding:1px 5px;border-radius:4px}
+.note{border-left:3px solid var(--accent);padding:4px 0 4px 14px;color:var(--muted);font-size:15px}
+
+/* ---------- Skins: every mockup reads its look from these tokens ---------- */
+[data-skin]{--a-gap:1px;--a-r:0px;--a-board-r:6px;--a-err:#d21f3c}
+[data-skin="tusche"]{--a-bg:#eef0ec;--a-panel:#ffffff;--a-cell:#ffffff;--a-line:#1f2a44;--a-block:#1f2a44;--a-clue:#e9ecf4;--a-diag:#5a6688;--a-ink:#1f2a44;--a-note:#6b7594;--a-run:#e2e7f4;--a-sel:#d8402b;--a-on:#ffffff;--a-key:#ffffff;--a-key-line:#cfd4e0;--a-font:"Schibsted Grotesk",Arial,sans-serif;--a-mark:"Shippori Mincho",Georgia,serif}
+[data-skin="print"]{--a-bg:#fff;--a-panel:#fff;--a-cell:#fff;--a-line:#111;--a-block:#dcdcdc;--a-clue:#111;--a-diag:#111;--a-ink:#111;--a-note:#555;--a-run:#fff;--a-sel:#111;--a-board-r:0px;--a-font:"Schibsted Grotesk",Arial,sans-serif;--a-mark:"Shippori Mincho",Georgia,serif}
+
+/* ---------- Board ---------- */
+.kb{display:grid;grid-template-columns:repeat(var(--n),var(--cell));gap:var(--a-gap);padding:var(--a-gap);background:var(--a-line);border-radius:var(--a-board-r);width:max-content;overflow:hidden}
+.kc{width:var(--cell);height:var(--cell);position:relative;display:grid;place-items:center;border:0;padding:0;margin:0;border-radius:var(--a-r);background:var(--a-cell);color:var(--a-ink);font:600 calc(var(--cell)*.52)/1 var(--a-font);font-variant-numeric:tabular-nums}
+button.kc{cursor:pointer}
+.kc.b{background:var(--a-block);color:var(--a-clue)}
+.kc.clue::before{content:"";position:absolute;inset:0;background:linear-gradient(to top right,transparent calc(50% - .6px),var(--a-diag) calc(50% - .6px),var(--a-diag) calc(50% + .6px),transparent calc(50% + .6px))}
+.kc .cr,.kc .cd{position:absolute;font-size:calc(var(--cell)*.29);font-weight:600}
+.kc .cr{top:11%;right:10%}
+.kc .cd{bottom:11%;left:10%}
+.kc.run{background:var(--a-run)}
+.kc.sel{background:var(--a-run);box-shadow:inset 0 0 0 calc(var(--cell)*.07) var(--a-sel);z-index:1}
+.kc.err{color:var(--a-err)}
+.nt{position:absolute;inset:9%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);font-size:calc(var(--cell)*.21);font-weight:500;color:var(--a-note)}
+.nt i{font-style:normal;display:grid;place-items:center}
+@keyframes stamp{from{transform:scale(1.35);opacity:.4}to{transform:none;opacity:1}}
+.kc.new{animation:stamp .16s ease-out}
+@media (prefers-reduced-motion:reduce){.kc.new{animation:none}}
+
+/* ---------- App mock (phone) ---------- */
+.proto{display:grid;grid-template-columns:auto minmax(0,1fr);gap:36px;align-items:start}
+@media (max-width:760px){.proto{grid-template-columns:minmax(0,1fr)}}
+.app{--cell:42px;width:max-content;max-width:100%;background:var(--a-bg);color:var(--a-ink);font-family:var(--a-font);border-radius:28px;padding:18px 16px 20px;display:flex;flex-direction:column;gap:12px;border:1px solid var(--line)}
+@media (max-width:400px){.app{--cell:36px;padding:14px 10px 16px}}
+.app-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px}
+.mark{font:700 22px/1 var(--a-mark)}
+.meta{font-size:13px;color:var(--a-note);font-variant-numeric:tabular-nums}
+.combo{background:var(--a-panel);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;min-height:98px;width:0;min-width:100%}
+.combo-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 10px;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.asks{display:flex;gap:12px}
+.asks button{font:600 12.5px/1 var(--a-font);color:var(--a-sel);background:none;border:0;padding:6px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.combo-row{display:flex;align-items:center;gap:8px;font-size:12.5px}
+.combo-row b{flex:none;width:74px;font-weight:600}
+.chips{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none}
+.chips span{flex:none;padding:3px 7px;border-radius:6px;background:var(--a-run);font-variant-numeric:tabular-nums;letter-spacing:.06em}
+.tools{display:flex;gap:8px}
+.tools button,.pad button{font:600 14px/1 var(--a-font);color:var(--a-ink);background:var(--a-key);border:1px solid var(--a-key-line);border-radius:10px;cursor:pointer}
+.tools button{flex:1;padding:11px 4px}
+.tools button[aria-pressed="true"]{background:var(--a-sel);border-color:var(--a-sel);color:var(--a-on)}
+.pad{display:grid;grid-template-columns:repeat(9,1fr);gap:4px}
+.pad button{padding:13px 0;font-size:18px}
+.solved{font-size:13px;font-weight:600;color:var(--a-sel);min-height:18px;text-align:center}
+.kb:focus-visible{outline:2px solid var(--a-sel);outline-offset:3px}
+
+/* ---------- Static mock screens ---------- */
+.shots{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+figure{margin:0;display:flex;flex-direction:column;gap:10px;max-width:100%}
+figcaption{font-size:14px;color:var(--muted);max-width:44ch}
+.sheet{width:320px;max-width:100%;background:var(--a-bg);color:var(--a-ink);font-family:var(--a-font);border-radius:22px;border:1px solid var(--line);padding:18px 16px;display:flex;flex-direction:column;gap:14px}
+.sheet h4{margin:0;font:700 20px/1 var(--a-mark)}
+.sizes{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.size{background:var(--a-panel);border:1px solid var(--a-key-line);border-radius:10px;padding:8px 2px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.size.on{box-shadow:inset 0 0 0 2px var(--a-sel)}
+.mini{width:calc(var(--w)*2.4px);height:calc(var(--h)*2.4px);background:var(--a-block);border-radius:2px;opacity:.85}
+.field{display:flex;justify-content:space-between;align-items:center;font-size:14px;gap:8px}
+.step{display:flex;align-items:center;gap:8px;background:var(--a-panel);border:1px solid var(--a-key-line);border-radius:8px;padding:5px 10px;font-weight:600;font-variant-numeric:tabular-nums}
+.pill3{display:grid;grid-template-columns:repeat(3,1fr);background:var(--a-panel);border:1px solid var(--a-key-line);border-radius:10px;padding:3px;font-size:13px;font-weight:600;text-align:center}
+.pill3 span{padding:7px 0;border-radius:7px}
+.pill3 .on{background:var(--a-block);color:var(--a-clue)}
+.warn{font-size:12.5px;color:var(--a-note)}
+.cta{background:var(--a-sel);color:var(--a-on);border-radius:12px;padding:13px;text-align:center;font-weight:700}
+.desk{--cell:30px;background:var(--a-bg);color:var(--a-ink);font-family:var(--a-font);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;gap:18px;align-items:flex-start;max-width:100%;overflow-x:auto}
+.desk aside{width:170px;flex:none;display:flex;flex-direction:column;gap:10px;font-size:12px}
+.desk .box{background:var(--a-panel);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:4px}
+.desk .pad{grid-template-columns:repeat(3,1fr)}
+.desk .pad span{background:var(--a-key);border:1px solid var(--a-key-line);border-radius:7px;text-align:center;padding:7px 0;font-weight:600;font-size:14px}
+.paper{--cell:30px;width:300px;max-width:100%;aspect-ratio:210/297;background:#fff;color:#111;font-family:var(--a-font);border:1px solid var(--line);padding:22px 20px;display:flex;flex-direction:column;gap:14px;align-items:center}
+.paper header,.paper footer{width:100%;display:flex;justify-content:space-between;align-items:baseline;font-size:10px}
+.paper header b{font:700 15px/1 var(--a-mark)}
+.paper footer{margin-top:auto;color:#555}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <section>
+    <span class="kicker">Konzept · Stand 11. Dezember 2026</span>
+    <h1>Pure Kakuro</h1>
+    <p class="lead">Kakuro für Menschen, die selbst denken wollen. Eine installierbare Web-App mit Rätseln in jeder Größe, Notizen ohne Umweg, vollständig offline und mit sauberem Ausdruck. Hilfe gibt es nur, wenn man danach fragt. Gebaut mit Next.js und TypeScript, ohne Server und ohne Konto.</p>
+    <p class="note"><strong>Stand der Umsetzung:</strong> Gebaut. Das Aussehen folgt inzwischen dem Layoutkonzept, die Wertung dem Punktekonzept. Die drei Konzepte: <strong>Produkt</strong> · <a href="layoutkonzept.html">Layout</a> · <a href="punktekonzept.html">Wertung</a></p>
+  </section>
+</header>
+
+<section>
+  <h2>Kurzfassung</h2>
+  <div class="cards">
+    <div class="card"><h3>Hilfe nur auf Anfrage</h3><p>Die App rechnet nicht ungefragt mit. Kombinationen, Prüfung und Hinweis erscheinen erst auf Knopfdruck, und das Ergebnis nennt am Ende, wie oft gefragt wurde.</p></div>
+    <div class="card"><h3>Notizen in einem Griff</h3><p>Ein globaler Notizmodus, dazu langes Drücken auf eine Ziffer als Abkürzung. Was notiert ist, bleibt stehen, bis man es selbst entfernt.</p></div>
+    <div class="card"><h3>Nichts geht verloren</h3><p>Jeder Zug wird sofort gespeichert, samt Notizen, Zeit und Rückgängig-Verlauf. Die App öffnet immer mit dem laufenden Spiel.</p></div>
+    <div class="card"><h3>Rätsel entstehen im Gerät</h3><p>Ein Generator erzeugt Rätsel mit genau einer Lösung in jeder Größe. Darum funktioniert alles offline, und es gibt nie zu wenige Rätsel.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>Was an bestehenden Apps stört</h2>
+  <p>Grundlage sind App-Store-Rezensionen und Produktbeschreibungen von fünf Kakuro-Apps. Das sind Einzelstimmen, kein Test, aber die Muster wiederholen sich.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Beobachtung</th><th>Quelle</th><th>Antwort im Konzept</th></tr></thead>
+      <tbody>
+        <tr><td>Kein Rückgängig, kein Zurück zu einem früheren Stand</td><td>Kakuro Endless</td><td>Unbegrenztes Rückgängig und Wiederholen, der Verlauf wird mitgespeichert</td></tr>
+        <tr><td>Notizen müssen pro Zelle einzeln umgeschaltet werden</td><td>Kakuro CS</td><td>Globaler Notizmodus, Abkürzung per langem Druck, Mehrfachauswahl durch Ziehen</td></tr>
+        <tr><td>Ohne Kandidatenanzeige bleibt bei schweren Rätseln nur Raten</td><td>Kakuro Endless</td><td>Passende Kombinationen auf Knopfdruck, nie ungefragt</td></tr>
+        <tr><td>Fortschritt geht bei Unterbrechung verloren</td><td>Kakuro (Mastersoft)</td><td>Speichern bei jedem Zug und zusätzlich beim Verlassen der App</td></tr>
+        <tr><td>Kein dunkles Design</td><td>Kakuro Endless</td><td>Helles und dunkles Design, folgt dem System</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2>Prototyp</h2>
+  <p>Das Spielfeld unten ist klickbar. Die Stilrichtung „Tusche“ ist entschieden: tiefes Indigo, weißes Papier, ein einziges Zinnoberrot für Auswahl und Anfragen. Der Prototyp zeigt die puristische Vorgabe, also ohne ungefragte Hilfen. Er zeigt noch den ersten Look; wie die App heute aussieht, steht im <a href="layoutkonzept.html">Layoutkonzept</a>.</p>
+
+  <div class="proto">
+    <div class="app" data-skin="tusche" data-skinned id="app">
+      <div class="app-head"><span class="mark">Pure Kakuro</span><span class="meta">7 × 7 · Mittel · 12:47</span></div>
+      <div class="combo" id="combo" aria-live="polite"></div>
+      <div class="kb" id="board" tabindex="0" role="group" aria-label="Spielfeld, Pfeiltasten bewegen die Auswahl, Ziffern tragen ein"></div>
+      <div class="solved" id="solved"></div>
+      <div class="tools">
+        <button type="button" id="undo">Rückgängig</button>
+        <button type="button" id="erase">Löschen</button>
+        <button type="button" id="notes" aria-pressed="false">Notizen</button>
+      </div>
+      <div class="pad" id="pad"></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <h3>Zum Ausprobieren</h3>
+      <ul>
+        <li>Zelle antippen: Zeile und Spalte werden hervorgehoben, die Leiste nennt beide Summen. Mehr nicht.</li>
+        <li>„Kombinationen“ zeigt für diese eine Zelle, welche Ziffernsätze noch passen. Beim Weitergehen verschwinden sie wieder.</li>
+        <li>„Prüfen“ markiert falsche Einträge rot, bis zum nächsten Zug. Vorher bleibt auch eine doppelte Ziffer unkommentiert.</li>
+        <li>Notizen einschalten und mehrere Ziffern setzen. Aufgeräumt wird von Hand.</li>
+        <li>Ist das Feld voll, aber falsch, sagt die App nur das. Gelöst wird mit der Zahl der Anfragen quittiert.</li>
+        <li>Tastatur: Pfeiltasten, 1 bis 9, Rücktaste, <code>N</code> Notizen, <code>Z</code> Rückgängig, <code>K</code> Kombinationen.</li>
+      </ul>
+      <p class="note">Das Beispielrätsel dient nur der Darstellung. Zeit und Größe sind Beispielwerte, die Uhr läuft im Prototyp nicht.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Weitere Ansichten</h2>
+  <p>Diese Entwürfe sind nicht klickbar. Der Ausdruck ist immer schwarz-weiß.</p>
+  <div class="shots">
+    <figure>
+      <div class="sheet" data-skin="tusche" data-skinned>
+        <h4>Neues Spiel</h4>
+        <div class="sizes" id="sizes"></div>
+        <div class="pill3"><span>Leicht</span><span class="on">Mittel</span><span>Schwer</span></div>
+        <div class="warn">Dein laufendes Spiel (7 × 7, 12:47) wird ersetzt.</div>
+        <div class="cta">Spiel starten</div>
+      </div>
+      <figcaption>Neues Spiel: fünf Größen und die Schwierigkeit. Eigene Größen sind vorerst gestrichen. Der Hinweis auf das laufende Spiel ersetzt einen zweiten Bestätigungsdialog.</figcaption>
+    </figure>
+    <figure>
+      <div class="desk" data-skin="tusche" data-skinned>
+        <div class="kb" id="desk-board"></div>
+        <aside>
+          <div class="box"><b>→ 30 in 6 · ↓ 16 in 4</b><span>Kombinationen · Prüfen · Hinweis</span></div>
+          <div class="pad"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></div>
+          <div class="box"><b>Tastatur</b><span>N Notizen · Z Rückgängig · K Kombinationen</span></div>
+        </aside>
+      </div>
+      <figcaption>Überholt seit 11. Dezember: Das Feld füllt jetzt auf jedem Gerät den Bildschirm, die Bedienung liegt als Leiste am unteren Rand (siehe Interaktionskonzept).</figcaption>
+    </figure>
+    <figure>
+      <div class="paper" data-skin="print">
+        <header><b>Pure Kakuro</b><span>7 × 7 · Mittel · [Rätsel-Code]</span></header>
+        <div class="kb" id="print-board"></div>
+        <footer><span>Lösung auf Seite 2</span><span>[App-Adresse]</span></footer>
+      </div>
+      <figcaption>Ausdruck auf A4: graue statt schwarze Hinweisfelder sparen Toner, die Zellen sind groß genug für Notizen von Hand.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <h2>Komfort und Purismus</h2>
+  <p>Die Regel: Die App nimmt Handgriffe ab, aber keine Gedanken. Alles, was eine Schlussfolgerung ersetzt, passiert nur auf Anfrage und wird gezählt.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Stufe</th><th>Was dazugehört</th><th>Warum</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Immer da</strong></td><td>Hervorheben von Zeile und Spalte, Anzeige beider Summen zur Zelle, Notizen, Rückgängig, automatisches Speichern, Zeitmessung</td><td>Das ist Orientierung und Handwerk. Es verrät nichts, was nicht schon im Feld steht.</td></tr>
+        <tr><td><strong>Nur auf Anfrage</strong></td><td>Kombinationen für die gewählte Zelle, Prüfen der Einträge, Hinweis für eine Zelle</td><td>Hier rechnet oder schließt die App. Jede Anfrage gilt einmal und zählt als Hilfe.</td></tr>
+        <tr><td><strong>Aus, einschaltbar</strong></td><td>Notizen automatisch aufräumen, erfüllte Summen zurücktreten lassen, Auswahl springt nach dem Eintragen weiter</td><td>Bequem, aber ein Eingriff ins eigene Buchführen. Wer es will, schaltet es in den Einstellungen ein.</td></tr>
+        <tr><td><strong>Gibt es nicht</strong></td><td>Sofortige Fehlermarkierung, ausgegraute Ziffern im Ziffernblock, automatisch gefüllte Notizen</td><td>Das löst das Rätsel mit. Es bleibt bewusst draußen, auch als Einstellung.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Am Ende steht „Gelöst ohne Hilfen“ oder „Gelöst mit 3 Hilfen“. Ab Werk ist das die einzige Wertung. Punkte zählt die App nur auf Wunsch (siehe <a href="punktekonzept.html">Punktekonzept</a>). Ein volles, aber falsches Feld meldet nur, dass etwas nicht stimmt, nicht wo.</p>
+</section>
+
+<section>
+  <h2>Interaktionskonzept</h2>
+  <div class="cards">
+    <div class="card"><h3>Auswählen</h3><p>Tippen wählt eine Zelle. Ihre waagrechte und senkrechte Summe werden hervorgehoben. Tippen auf ein Hinweisfeld wählt die erste leere Zelle dieser Summe.</p></div>
+    <div class="card"><h3>Eintragen</h3><p>Ziffer tippen setzt, dieselbe Ziffer erneut entfernt. Jede Ziffer lässt sich überall eintragen, auch wenn sie falsch ist.</p></div>
+    <div class="card"><h3>Notizen</h3><p>Umschalter für den Notizmodus. Langes Drücken auf eine Ziffer notiert sie, ohne den Modus zu wechseln. Über mehrere Zellen ziehen notiert in allen zugleich.</p></div>
+    <div class="card"><h3>Rückmeldung</h3><p>Eine gesetzte Ziffer landet mit kurzer Stempelbewegung. Sonst schweigt das Feld. Rot erscheint nur nach „Prüfen“ und verschwindet mit dem nächsten Zug.</p></div>
+    <div class="card"><h3>Feld im Mittelpunkt</h3><p>Das Feld füllt den Bildschirm. Ein Finger verschiebt es, zwei Finger vergrößern es, am Rechner geht beides mit Mausrad und Strg. Die gewählte Zelle bleibt sichtbar, ein Knopf zeigt wieder das ganze Feld.</p></div>
+      <div class="card"><h3>Bedienung nach Lage</h3><p>Ziffern, Notizen und Hilfen erscheinen erst, wenn eine Zelle gewählt ist. Ein Tipp neben die Zellen räumt sie wieder weg. Neues Spiel, Drucken und Einstellungen liegen im Menü, das von der Seite hereinfährt.</p></div>
+      <div class="card"><h3>Von Hand notieren</h3><p>Der Stift schreibt frei über das Feld, der Radierer nimmt einzelne Striche weg, „Alles löschen“ fragt einmal nach. Solange der Stift aktiv ist, ersetzen seine Werkzeuge die Ziffern.</p></div>
+    <div class="card"><h3>Zugänglichkeit</h3><p>Alles geht per Tastatur. Jede Zelle hat eine gesprochene Beschreibung mit Position und Summen. Zustände sind nie nur über Farbe erkennbar, Bewegung lässt sich reduzieren.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>Funktionsumfang</h2>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Anforderung</th><th>Umsetzung</th></tr></thead>
+      <tbody>
+        <tr><td>Feldgröße</td><td>Fünf Vorgaben: 6 × 6, 8 × 8, 10 × 10, 9 × 13 im Hochformat für Telefone und 14 × 14. Die freie Eingabe ist vorerst gestrichen; Generator und Rätsel-Code können weiterhin 4 bis 20 je Seite. Die Angabe zählt das ganze Raster samt Hinweiszeile und Hinweisspalte.</td></tr>
+        <tr><td>Notizen</td><td>Bis zu neun kleine Ziffern je Zelle im festen 3 × 3-Raster, damit jede Ziffer immer am selben Platz steht. Automatisches Aufräumen ist aus und lässt sich einschalten.</td></tr>
+        <tr><td>Handnotizen</td><td>Freie Striche über dem Feld mit Stift, Radierer und „Alles löschen“. Sie werden mit dem Spielstand gespeichert und mit den Notizen gedruckt, gehören aber nicht zum Rückgängig-Verlauf.</td></tr>
+        <tr><td>Schwierigkeit</td><td>Drei Stufen: Leicht, Mittel, Schwer. Sie beschreiben die nötigen Lösungstechniken und sind unabhängig von der Größe.</td></tr>
+        <tr><td>Sprache</td><td>Deutsch und Englisch. Beim ersten Start entscheidet die Gerätesprache, in den Einstellungen lässt sie sich umstellen. Die Wahl wird gespeichert und gilt auch für den Ausdruck.</td></tr>
+        <tr><td>Installierbar und offline</td><td>Web-App-Manifest und Service Worker, der die ganze App vorab speichert. Unter iOS erklärt ein kurzer Hinweis den Weg über „Zum Home-Bildschirm“. Neue Versionen meldet die App und lädt sie erst nach Zustimmung.</td></tr>
+        <tr><td>Responsiv</td><td>Das Feld wird in den Bildschirm eingepasst und lässt sich von dort vergrößern und verschieben. Die Bedienung liegt überall als Leiste am unteren Rand, im Daumenbereich.</td></tr>
+        <tr><td>Druckansicht</td><td>Eigenes Drucklayout mit drei Optionen: leeres Rätsel, aktueller Stand mit oder ohne Notizen, Lösung auf zweiter Seite. Der Rätsel-Code auf dem Blatt lädt dasselbe Rätsel wieder in die App.</td></tr>
+        <tr><td>Automatisch speichern</td><td>Genau ein Spielstand im Gerät. Er enthält Rätsel, Einträge, Notizen, Zeit und Verlauf. Ersetzt wird er nur über „Neues Spiel“. Ein gelöstes Rätsel bleibt stehen, bis ein neues beginnt.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Dazu kommt eine Zeitmessung, die sich ausblenden lässt.</p>
+</section>
+
+<section>
+  <h2>Technik</h2>
+  <div class="cards">
+    <div class="card"><h3>Aufbau</h3><p>Next.js mit App Router und strengem TypeScript. Die App läuft vollständig im Browser und lässt sich als statische Seite ausliefern. Die Spiellogik liegt als reines TypeScript-Modul ohne React vor.</p></div>
+    <div class="card"><h3>Generator</h3><p>Layout mit Punktsymmetrie erzeugen, mit Ziffern füllen, Summen ableiten, dann per Löser prüfen, ob genau eine Lösung existiert. Sonst nachbessern oder verwerfen. Läuft in einem Web Worker, damit die Oberfläche flüssig bleibt.</p></div>
+    <div class="card"><h3>Rätsel-Code</h3><p>Der Zufall kommt aus einem Startwert. Größe, Schwierigkeit und Startwert ergeben einen kurzen Code, der dasselbe Rätsel überall wieder erzeugt.</p></div>
+    <div class="card"><h3>Schwierigkeit</h3><p>Der Löser protokolliert, welche Techniken er braucht. Leicht kommt mit eindeutigen Summen aus, Schwer verlangt das Kombinieren mehrerer Summen. Die Feldgröße ist davon unabhängig.</p></div>
+    <div class="card"><h3>Zustand und Speicher</h3><p>Ein zentraler Spielzustand mit Verlauf. Gespeichert wird im <code>localStorage</code> mit Versionsnummer, damit alte Stände nach Updates lesbar bleiben.</p></div>
+    <div class="card"><h3>Offline</h3><p>Manifest über <code>app/manifest.ts</code>, Service Worker mit Serwist, dem Nachfolger von next-pwa. Ob Serwist mit statischem Export sauber läuft, prüfe ich zuerst in einem Testbuild.</p></div>
+    <div class="card"><h3>Sprachen</h3><p>Zwei typisierte Wörterbücher im Code, keine Bibliothek. Die Sprache wird im Browser gewählt, weil eine statische Seite keinen Server hat, der umleiten könnte. Der Name bleibt in beiden Sprachen gleich.</p></div>
+    <div class="card"><h3>Spielfeld</h3><p>CSS Grid mit echten Schaltflächen statt Canvas. Bei höchstens 400 Zellen ist das schnell genug, druckt scharf und bleibt für Screenreader bedienbar.</p></div>
+    <div class="card"><h3>Tests</h3><p>Vitest für Generator, Löser und Spielregeln. Playwright für Eingabe, Speichern und Wiederherstellen sowie das Verhalten ohne Netz.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>Risiken</h2>
+  <ul>
+    <li><strong>Generator bei großen Feldern.</strong> Eindeutige Rätsel ab etwa 14 × 14 können auf älteren Telefonen spürbar dauern. Ich habe dazu kein fertiges, veröffentlichtes Verfahren gefunden. Deshalb baue ich den Generator zuerst und messe. Ausweg: ein mitgelieferter Vorrat fertiger Rätsel für große Größen.</li>
+    <li><strong>Speicher unter iOS.</strong> Safari kann Daten selten genutzter Web-Apps löschen. Die App bittet um dauerhaften Speicher. Installierte Apps sind davon kaum betroffen.</li>
+    <li><strong>Kleine Zellen.</strong> 14 Spalten auf einem Telefon ergeben Zellen unter 28 Pixeln. Ohne Zoom wäre das nicht bedienbar, darum gehört die Zoom-Geste in die erste Version.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Reihenfolge der Umsetzung</h2>
+  <ol>
+    <li>Spiellogik: Datenmodell, Löser, Generator, Tests. Hier entscheidet sich, welche Größen machbar sind.</li>
+    <li>Spielfeld und Eingabe: Auswahl, Ziffern, Notizen, Rückgängig, Hilfen auf Anfrage, Tastatur.</li>
+    <li>Speichern, Neues Spiel, Einstellungen, beide Sprachen.</li>
+    <li>Installation und Offline-Betrieb, Update-Hinweis.</li>
+    <li>Druckansicht.</li>
+    <li>Feinschliff: Bewegung, dunkles Design, Zoom, Zugänglichkeit.</li>
+  </ol>
+  <p class="note">Die Schritte 1 bis 5 sind gebaut, ebenso Bewegung, dunkles Design und Zoom. Vom Feinschliff stehen aus: Kontraste messen, Tests in Safari und Firefox, Tests mit echten Touch-Gesten.</p>
+</section>
+
+<section>
+  <h2>Entschieden</h2>
+  <ul>
+    <li><strong>Stil:</strong> Tusche, ausgearbeitet im <a href="layoutkonzept.html">Layoutkonzept</a>.</li>
+    <li><strong>Schwierigkeit:</strong> drei Stufen.</li>
+    <li><strong>Hilfen:</strong> nur auf Anfrage, nach der Einteilung oben.</li>
+    <li><strong>Wertung:</strong> ab Werk aus, Punkte nur auf Wunsch. Die Regeln stehen im <a href="punktekonzept.html">Punktekonzept</a>.</li>
+    <li><strong>Größen:</strong> 6 × 6, 8 × 8, 10 × 10, 9 × 13 und 14 × 14. So gebaut, weil es keinen Einwand gab.</li>
+    <li><strong>Sprachen:</strong> Deutsch und Englisch, automatisch gewählt, umstellbar.</li>
+    <li><strong>Name:</strong> Arbeitstitel „Pure Kakuro“. Er passt unter ein App-Symbol und braucht keine Übersetzung. Eine Websuche fand keine App mit genau diesem Namen. Das ersetzt keine Markenprüfung.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Noch offen</h2>
+  <ol>
+    <li><strong>Einteilung der Hilfen:</strong> Liegt eine Funktion in der falschen Stufe, zum Beispiel das Aufräumen der Notizen?</li>
+    <li><strong>Hosting:</strong> Wo soll die App liegen? Sie ist ein statischer Export und läuft auf jedem Webserver.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>Quellen</h2>
+  <ul>
+    <li>App-Store-Seiten: <a href="https://apps.apple.com/us/app/id1327617338?l=en-us">Kakuro Endless</a>, <a href="https://apps.apple.com/us/app/kakuro-cs/id364898509">Kakuro CS</a>, <a href="https://apps.apple.com/us/app/kakuro/id306200861">Kakuro (Mastersoft)</a>, <a href="https://apps.apple.com/us/app/id1197071375">Kakuro: Number Crossword</a>, <a href="https://apps.apple.com/us/app/kakuro-cross-sums-puzzles/id1445001139">Kakuro++</a></li>
+    <li>Größen und Regeln: <a href="https://en.wikipedia.org/wiki/Kakuro">Wikipedia, Kakuro</a>, <a href="https://sumplete.com/blog/kakuro-vs-sumplete">Sumplete, Kakuro vs. Sumplete</a></li>
+    <li>Löser und Generator: <a href="https://dev.to/sendotltd/solving-kakuro-cross-sums-with-constraint-propagation-sum-combination-domains-fewest-candidate-4mje">DEV Community, Solving Kakuro with constraint propagation</a></li>
+    <li>Offline-Betrieb: <a href="https://nextjs.org/docs/app/guides/progressive-web-apps">Next.js, Progressive Web Apps</a>, <a href="https://serwist.pages.dev/docs/next/config">Serwist-Dokumentation</a>, <a href="https://blog.logrocket.com/nextjs-16-pwa-offline-support/">LogRocket, Next.js 16 PWA</a></li>
+  </ul>
+</section>
+
+</main>
+
+<script>
+// ---------- Puzzle model (demo layout, '#' = block, digit = solution) ----------
+const LAYOUT = ["#######", "#13##79", "#214698", "##5218#", "#6897##", "#921357", "#84##91"];
+const N = LAYOUT[0].length;
+const DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+const cells = [...LAYOUT.join("")].map(ch => ({ b: ch === "#", sol: +ch || 0, runs: [], cr: null, cd: null }));
+const runs = [];
+
+// Collect runs in one direction; step is 1 (across) or N (down)
+function collectRuns(step, clueKey) {
+  cells.forEach((cell, i) => {
+    const prev = i - step;
+    const startsRun = !cell.b && (step === 1 ? i % N === 0 || cells[prev].b : prev < 0 || cells[prev].b);
+    if (!startsRun) return;
+    const run = { cells: [], sum: 0 };
+    for (let j = i; j < cells.length && !cells[j].b && (step === N || Math.floor(j / N) === Math.floor(i / N)); j += step) {
+      run.cells.push(j);
+      run.sum += cells[j].sol;
+    }
+    const id = runs.push(run) - 1;
+    run.cells.forEach(j => cells[j].runs.push(id));
+    cells[prev][clueKey] = id;
+  });
+}
+collectRuns(1, "cr");
+collectRuns(N, "cd");
+
+// ---------- Combination helpers (digit sets as bitmasks) ----------
+const bit = d => 1 << (d - 1);
+const maskDigits = m => DIGITS.filter(d => m & bit(d));
+const comboCache = {};
+function combos(sum, len) {
+  const key = sum + "/" + len;
+  if (!comboCache[key]) {
+    comboCache[key] = [];
+    for (let m = 1; m < 512; m++) {
+      const ds = maskDigits(m);
+      if (ds.length === len && ds.reduce((a, b) => a + b, 0) === sum) comboCache[key].push(m);
+    }
+  }
+  return comboCache[key];
+}
+const placedMask = (st, run, skip) => run.cells.reduce((m, j) => (j !== skip && st.v[j] ? m | bit(st.v[j]) : m), 0);
+const fittingCombos = (st, run, skip) => {
+  const p = placedMask(st, run, skip);
+  return combos(run.sum, run.cells.length).filter(m => (m & p) === p);
+};
+const isWrong = (st, i) => st.v[i] !== 0 && st.v[i] !== cells[i].sol;
+
+// ---------- Board renderer shared by all mockups ----------
+function renderBoard(host, st, { highlight = false, interactive = false, fresh = -1 } = {}) {
+  host.style.setProperty("--n", N);
+  const cluePart = (id, cls) => (id == null ? "" : `<span class="${cls}">${runs[id].sum}</span>`);
+  host.innerHTML = cells.map((cell, i) => {
+    if (cell.b) {
+      const hasClue = cell.cr != null || cell.cd != null;
+      return `<div class="kc b${hasClue ? " clue" : ""}">${cluePart(cell.cr, "cr")}${cluePart(cell.cd, "cd")}</div>`;
+    }
+    const v = st ? st.v[i] : 0;
+    const cls = ["kc"];
+    if (highlight && i === st.sel) cls.push("sel");
+    else if (highlight && cells[i].runs.some(id => runs[id].cells.includes(st.sel))) cls.push("run");
+    // Errors only show after an explicit check
+    if (st && st.checked && isWrong(st, i)) cls.push("err");
+    if (i === fresh) cls.push("new");
+    const notes = st && !v && st.n[i] ? `<span class="nt">${DIGITS.map(d => `<i>${st.n[i] & bit(d) ? d : ""}</i>`).join("")}</span>` : "";
+    const tag = interactive ? "button" : "div";
+    const attrs = interactive ? ` type="button" tabindex="-1" data-i="${i}" aria-label="Zeile ${Math.floor(i / N)}, Spalte ${i % N}${v ? ", " + v : ", leer"}"` : "";
+    return `<${tag} class="${cls.join(" ")}"${attrs}>${v || notes}</${tag}>`;
+  }).join("");
+}
+
+// ---------- Prototype state ----------
+const at = (r, c) => r * N + c;
+const game = { v: Array(N * N).fill(0), n: Array(N * N).fill(0), sel: at(2, 3), noteMode: false, hist: [], showCombos: false, checked: false, aids: 0 };
+[[1, 1], [1, 2], [1, 5], [1, 6], [2, 1], [2, 2], [2, 5], [2, 6], [4, 1], [5, 6], [6, 5], [6, 6]].forEach(([r, c]) => (game.v[at(r, c)] = cells[at(r, c)].sol));
+[[2, 3, [3, 4, 6, 7]], [2, 4, [4, 6]], [3, 3, [1, 2]], [3, 4, [1, 2]]].forEach(([r, c, ds]) => (game.n[at(r, c)] = ds.reduce((m, d) => m | bit(d), 0)));
+const snapshot = JSON.parse(JSON.stringify({ v: game.v, n: game.n, sel: game.sel }));
+
+const $ = id => document.getElementById(id);
+const board = $("board"), pad = $("pad");
+pad.innerHTML = DIGITS.map(d => `<button type="button" data-d="${d}">${d}</button>`).join("");
+
+function draw(fresh) {
+  renderBoard(board, game, { highlight: true, interactive: true, fresh });
+  $("notes").setAttribute("aria-pressed", game.noteMode);
+  const selRuns = cells[game.sel].runs.map(id => runs[id]);
+  const label = (run, k) => `${k ? "↓" : "→"} ${run.sum} in ${run.cells.length}`;
+  const comboRows = !game.showCombos ? "" : selRuns.map((run, k) => {
+    const fits = fittingCombos(game, run, -1);
+    const chips = fits.slice(0, 8).map(m => `<span>${maskDigits(m).join("")}</span>`).join("") + (fits.length > 8 ? `<span>+${fits.length - 8}</span>` : "");
+    return `<div class="combo-row"><b>${label(run, k)}</b><div class="chips">${chips || "<span>keine</span>"}</div></div>`;
+  }).join("");
+  $("combo").innerHTML = `<div class="combo-head"><span>${selRuns.map(label).join(" · ")}</span><span class="asks">`
+    + `<button type="button" data-ask="combos">Kombinationen</button><button type="button" data-ask="check">Prüfen</button></span></div>${comboRows}`;
+  $("solved").textContent = statusText();
+}
+function statusText() {
+  const white = cells.map((c, i) => i).filter(i => !cells[i].b);
+  const wrong = white.filter(i => isWrong(game, i)).length;
+  if (white.every(i => game.v[i] === cells[i].sol)) return game.aids ? `Gelöst mit ${game.aids} ${game.aids === 1 ? "Hilfe" : "Hilfen"}.` : "Gelöst ohne Hilfen.";
+  if (game.checked) return wrong ? `${wrong} ${wrong === 1 ? "Eintrag ist" : "Einträge sind"} falsch.` : "Bisher ist alles richtig.";
+  return white.every(i => game.v[i]) ? "Noch nicht richtig." : "";
+}
+function commit(change) {
+  game.hist.push(JSON.stringify([game.v, game.n]));
+  game.checked = false;
+  change();
+}
+// Help on request: every request counts as one aid
+function ask(kind) {
+  if (kind === "check") game.checked = true;
+  else game.showCombos = !game.showCombos;
+  if (kind === "check" || game.showCombos) game.aids++;
+  draw();
+}
+function select(i) { game.sel = i; game.showCombos = false; draw(); }
+function enter(d) {
+  const i = game.sel;
+  commit(() => {
+    if (game.noteMode && !game.v[i]) { game.n[i] ^= bit(d); return; }
+    game.v[i] = game.v[i] === d ? 0 : d;
+    game.n[i] = 0;
+  });
+  draw(game.v[i] ? i : -1);
+}
+function erase() { commit(() => { game.v[game.sel] = 0; game.n[game.sel] = 0; }); draw(); }
+function undo() {
+  if (!game.hist.length) return;
+  [game.v, game.n] = JSON.parse(game.hist.pop());
+  game.checked = false;
+  draw();
+}
+function toggleNotes() { game.noteMode = !game.noteMode; draw(); }
+function move(step) {
+  for (let j = game.sel + step; j >= 0 && j < cells.length; j += step) {
+    if (Math.abs(step) === 1 && Math.floor(j / N) !== Math.floor(game.sel / N)) break;
+    if (!cells[j].b) { select(j); break; }
+  }
+}
+
+board.addEventListener("click", e => {
+  const cell = e.target.closest("[data-i]");
+  if (!cell) return;
+  select(+cell.dataset.i);
+  board.focus({ preventScroll: true });
+});
+$("combo").addEventListener("click", e => { const b = e.target.closest("[data-ask]"); if (b) ask(b.dataset.ask); });
+pad.addEventListener("click", e => { const b = e.target.closest("[data-d]"); if (b) enter(+b.dataset.d); });
+$("undo").addEventListener("click", undo);
+$("erase").addEventListener("click", erase);
+$("notes").addEventListener("click", toggleNotes);
+const KEYS = { ArrowLeft: () => move(-1), ArrowRight: () => move(1), ArrowUp: () => move(-N), ArrowDown: () => move(N), Backspace: erase, Delete: erase, n: toggleNotes, z: undo, k: () => ask("combos") };
+$("app").addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const action = KEYS[e.key] || KEYS[e.key.toLowerCase()] || (/^[1-9]$/.test(e.key) ? () => enter(+e.key) : null);
+  if (!action) return;
+  e.preventDefault();
+  action();
+});
+
+// ---------- Static mockups ----------
+renderBoard($("desk-board"), snapshot, { highlight: true });
+renderBoard($("print-board"), null);
+$("sizes").innerHTML = [[6, 6], [8, 8], [10, 10], [9, 13], [14, 14]]
+  .map(([w, h], k) => `<div class="size${k === 1 ? " on" : ""}"><div class="mini" style="--w:${w};--h:${h}"></div>${w} × ${h}</div>`).join("");
+
+draw();
+</script>
+</body>
+</html>

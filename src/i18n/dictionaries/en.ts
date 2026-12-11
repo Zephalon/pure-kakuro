@@ -1,0 +1,135 @@
+import type { AidKind } from "@/engine/score";
+import type { Difficulty } from "@/engine/types";
+import type { Theme } from "@/settings/settings";
+
+/** Whole numbers the way the language groups them. */
+const formatNumber = (value: number) => value.toLocaleString("en");
+const pointsUnit = (count: number): string => (count === 1 ? "point" : "points");
+const points = (count: number) => `${formatNumber(count)} ${pointsUnit(count)}`;
+const solvedWith = (aids: number) => (aids === 0 ? "Solved without help" : `Solved with ${aids} ${aids === 1 ? "aid" : "aids"}`);
+
+export const en = {
+  languageName: "English",
+  formatNumber,
+  languageSwitch: "Language",
+
+  boardLabel: "Puzzle grid",
+  cellLabel: (row: number, column: number, value: number) =>
+    `Row ${row}, column ${column}, ${value === 0 ? "empty" : value}`,
+  time: "Time",
+  difficulty: "Difficulty",
+  difficultyNames: { easy: "Easy", medium: "Medium", hard: "Hard" } satisfies Record<Difficulty, string>,
+
+  undo: "Undo",
+  redo: "Redo",
+  erase: "Erase",
+  notes: "Notes",
+  digits: "Digits",
+
+  menu: "Menu",
+  zoomIn: "Zoom in",
+  zoomOut: "Zoom out",
+  fitBoard: "Show whole grid",
+
+  sketch: "Write by hand",
+  pen: "Pen",
+  eraser: "Eraser",
+  clearSketch: "Clear all",
+  clearSketchConfirm: "Really all?",
+
+  help: "Help on request",
+  combinations: "Combinations",
+  check: "Check",
+  hint: "Hint",
+  noCombinations: "none",
+
+  /** Read out for the twig in the bar, which shows a petal for every aid. */
+  aidsUsed: (aids: number) => (aids === 0 ? "No aids used" : `${aids} ${aids === 1 ? "aid" : "aids"} used`),
+  solved: "Solved",
+  solvedDetail: (aids: number) => (aids === 0 ? "Without help" : `With ${aids} ${aids === 1 ? "aid" : "aids"}`),
+  solvedWith,
+  statusSolved: (aids: number) => `${solvedWith(aids)}.`,
+  statusFullButWrong: "Not right yet.",
+  statusChecked: (wrong: number) =>
+    wrong === 0 ? "Everything is right so far." : `${wrong} ${wrong === 1 ? "entry is" : "entries are"} wrong.`,
+
+  score: "Score",
+  points,
+  /** The word alone, for a number that is set larger than its unit. */
+  pointsUnit,
+  pointsNow: (count: number) => `now ${points(count)}`,
+  /** The sum on the tally: what the sheet was worth, and what its aids took off. */
+  worthMinus: (worth: number, deduction: number) => `Worth ${formatNumber(worth)} − ${formatNumber(deduction)}`,
+  total: "Total",
+  /** On the tally, once more was asked for than a sheet has petals. */
+  atMost: "At most",
+  alreadyRated: "already rated",
+  solutionPrinted: "Solution printed",
+  /** Aids from a save made before the app told them apart. */
+  earlierAids: "Aids from an older save",
+  petalPrice: (petals: number) => `costs ${petals} ${petals === 1 ? "petal" : "petals"}`,
+  tally: "Tally",
+  worthNotice: (count: number) => `This puzzle is worth ${points(count)}.`,
+  ratedCodeNotice: "This code is already rated. You play without points.",
+  printWorthNotice: "With its solution printed this puzzle is worth 0 points.",
+  solvedPuzzles: "Solved puzzles",
+  solvedUnaided: "Of these without help",
+  recentCredits: "Latest",
+  noCredits: "Nothing rated yet.",
+  scoreRules: "How scoring works",
+  resetScore: "Reset",
+  resetScoreConfirm: "Really reset?",
+  ruleWorth: "Worth = (width − 1) × (height − 1) × level.",
+  rulePetals: (petals: number, percent: number) =>
+    `Every aid costs petals, ${petals} at most. Each one takes ${percent}% of the worth.`,
+  ruleOnce: "Every code is rated once. With its solution printed a puzzle is worth 0 points.",
+  aid: "Aid",
+  price: "Price",
+  aidReasons: {
+    combinations: "A table one could learn by heart.",
+    check: "Says what is wrong, but not what would be right.",
+    hint: "The app enters a digit.",
+  } satisfies Partial<Record<AidKind, string>>,
+
+  newGame: "New game",
+  size: "Size",
+  startGame: "Start game",
+  cancel: "Cancel",
+  generating: "Creating puzzle …",
+  generationFailed: "The puzzle could not be created. Please try again.",
+  replaceWarning: "Your current game will be replaced.",
+  puzzleCode: "Puzzle code",
+  puzzleCodeHint: "optional, replays a puzzle",
+  invalidCode: "This code is not valid.",
+
+  print: "Print",
+  printContent: "Content",
+  printEmpty: "Empty puzzle",
+  printProgress: "Current state",
+  printExtras: "Extras",
+  printNotes: "Include notes",
+  printSolution: "Solution on a second page",
+  solution: "Solution",
+
+  install: "Install",
+  installHintIos: "In Safari, tap Share, then “Add to Home Screen”.",
+  updateReady: "A new version is ready.",
+  updateNow: "Update",
+
+  settings: "Settings",
+  close: "Close",
+  comfort: "Comfort",
+  comfortNote: "All off is the purist way: the app keeps no books for you.",
+  autoCleanNotes: "Tidy notes when a digit is entered",
+  autoAdvance: "Move on to the next empty cell",
+  markCompletedSums: "Dim completed sums",
+  scoring: "Count points",
+  scoringNote: "Every puzzle has a worth. Aids cost petals, solved puzzles earn points.",
+  display: "Display",
+  showTimer: "Show time",
+  calmStage: "Calm stage: no koi, no ripples",
+  theme: "Appearance",
+  themeNames: { system: "Device", light: "Light", dark: "Dark" } satisfies Record<Theme, string>,
+};
+
+export type Dictionary = typeof en;

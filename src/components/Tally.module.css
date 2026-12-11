@@ -1,0 +1,41 @@
+.tally {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3125rem;
+  padding: 0.5625rem 0.75rem;
+  font-variant-numeric: tabular-nums;
+  animation: unroll 0.3s ease-out both;
+}
+
+.tally > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.625rem;
+}
+
+.sum {
+  padding-top: 0.3125rem;
+  border-top: 1px solid var(--sumi-4);
+  font-weight: 600;
+}
+
+/* Alone on the slip, the sum needs no rule above it. */
+.sum:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+@keyframes unroll {
+  from {
+    clip-path: inset(-10px 100% -10px -10px);
+  }
+  to {
+    clip-path: inset(-10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tally {
+    animation: none;
+  }
+}

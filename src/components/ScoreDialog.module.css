@@ -1,0 +1,90 @@
+/* Written, like everything the player has earned by hand. */
+.total {
+  margin: 0;
+  font: 700 2.5rem / 1 var(--font-display);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.total small {
+  color: var(--sumi-3);
+  font: 500 0.875rem / 1 var(--font-body);
+}
+
+.facts,
+.log {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.facts {
+  gap: 0.5rem;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.line dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.log .line {
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--sumi-5);
+  font-size: 0.8125rem;
+}
+
+.cost {
+  margin-left: auto;
+  color: var(--sumi-3);
+}
+
+.log b {
+  min-width: 3ch;
+  text-align: right;
+}
+
+/* The rules are printed matter: two small tables and three sentences. */
+.rules {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  font-size: 0.8125rem;
+}
+
+.rules p {
+  margin: 0;
+}
+
+.rules table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.rules :is(th, td) {
+  padding: 0.3125rem 0.5rem 0.3125rem 0;
+  border-top: 1px solid var(--sumi-5);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+}
+
+.rules thead th {
+  border-top: 0;
+  color: var(--sumi-3);
+  font-weight: 600;
+}
+
+.rules tbody th {
+  font-weight: 600;
+  white-space: nowrap;
+}

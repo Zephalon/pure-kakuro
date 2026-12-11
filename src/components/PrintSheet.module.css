@@ -1,0 +1,57 @@
+.sheet {
+  display: none;
+}
+
+@media print {
+  .sheet {
+    display: block;
+
+    /*
+     * Black on white, without the scene: the ink ground shrinks to the grid
+     * lines, and grey clue cells instead of solid ones save toner.
+     */
+    --sumi-1: #111;
+    --sumi-3: #555;
+    --ai: #555;
+    --washi: #fff;
+    --ink-ground: #111;
+    --wash-tint: transparent;
+    --block-bg: #dcdcdc;
+    --on-ink: #111;
+    --radius-board: 0;
+
+    /* Cells large enough to write in, on a board that fits one A4 page. */
+    --cell-max: 2.1cm;
+    --board-available-height: 22cm;
+
+    color: var(--sumi-1);
+    /* Grid lines and clue cells are backgrounds, which browsers skip by default. */
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .page {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1cm;
+    break-after: page;
+  }
+
+  .page:last-child {
+    break-after: auto;
+  }
+
+  .header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    width: 100%;
+    font-size: 10pt;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .title {
+    font: 700 18pt / 1 var(--font-display);
+  }
+}

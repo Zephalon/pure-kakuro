@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pure Kakuro Punktekonzept</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&family=Shippori+Mincho:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one reading column on paper; mockups break out to full width.
+   Tokens and mock parts are taken from layoutkonzept.html, so both documents show the same app. */
+:root{
+  color-scheme:light dark;
+  --page:light-dark(#f4f5f0,#0c0e14);
+  --ground:light-dark(#e7e9e3,#11131b);
+  --washi:light-dark(#fcfcf8,#2b2a2f);
+  --light:light-dark(#fde6eb,#453a3c);
+  --glow:light-dark(#f8c6d2,#644450);
+  --disc:light-dark(#e2492d,#c4361e);
+  --halo:light-dark(#e2492d2e,#c4361e3d);
+  --plate:light-dark(#1f2333,#040508);
+  --ink:light-dark(#272c3c94,#07080cbd);
+  --ink-thin:light-dark(#272c3c3d,#07080c6b);
+  --washi-lit:light-dark(#fcfcf8de,#2b2a2fc4);
+  --glass:light-dark(#f6f7f2a8,#151722a8);
+  --glass-edge:light-dark(#ffffffb8,#ffffff1f);
+  --frost:blur(16px) saturate(1.7);
+  --sumi-1:light-dark(#171a24,#efede6);
+  --sumi-2:light-dark(#272c3c,#07080c);
+  --sumi-3:light-dark(#596071,#a5aab8);
+  --sumi-4:light-dark(#a7acb7,#5a5f6f);
+  --sumi-5:light-dark(#d9dbdb,#2d313e);
+  --on-ink:light-dark(#f4f3ed,#cfd1d8);
+  --sakura:light-dark(#f5bfcb,#f3b4c2);
+  --beni:light-dark(#bd3d66,#f59db3);
+  --shu:light-dark(#d4381f,#ff7658);
+  --on-shu:light-dark(#fff8f0,#210f0a);
+  --shade:light-dark(#1b203026,#00000080);
+  --shade-deep:light-dark(#1b203047,#000000b3);
+  --display:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",Georgia,serif;
+  --body:"Schibsted Grotesk","Helvetica Neue",Arial,sans-serif;
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .16 0 0 0 -.05'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--grain),var(--page);color:var(--sumi-1);font:400 17px/1.55 var(--body);-webkit-font-smoothing:antialiased}
+main{max-width:1080px;margin:0 auto;overflow-x:clip;padding:48px 20px 96px;display:flex;flex-direction:column;gap:64px}
+section,header{display:flex;flex-direction:column;gap:18px}
+h1,h2{font-family:var(--display);font-weight:700;text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(38px,7vw,68px)}
+h2{font-size:clamp(25px,3.4vw,33px)}
+h3{font:600 17px/1.3 var(--body);margin:0}
+p,ul,ol{margin:0;max-width:66ch}
+p,li{text-wrap:pretty}
+ul,ol{padding-left:1.2em;display:flex;flex-direction:column;gap:7px}
+:focus-visible{outline:2px solid var(--beni);outline-offset:2px}
+.lead{font-size:20px;color:var(--sumi-3)}
+.kicker{font:600 13px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--beni)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;vertical-align:top;padding:10px 14px 10px 0;border-bottom:1px solid var(--sumi-5)}
+th{font-weight:600;color:var(--sumi-3);font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+td:first-child{font-weight:600;white-space:nowrap}
+code{font:500 .88em ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--sumi-5);padding:1px 5px;border-radius:3px}
+.note{border-left:3px solid var(--beni);padding:4px 0 4px 14px;color:var(--sumi-3);font-size:15px}
+.rules{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:22px 32px;max-width:none}
+.rules li{display:flex;flex-direction:column;gap:4px;border-top:2px solid var(--sumi-1);padding-top:10px}
+.rules p{font-size:15px;color:var(--sumi-3)}
+figure{margin:0;display:flex;flex-direction:column;gap:10px;max-width:100%}
+figcaption{font-size:14px;color:var(--sumi-3);max-width:44ch}
+.shots{display:flex;flex-wrap:wrap;gap:36px 32px;align-items:flex-start}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px 48px;align-items:start}
+.two table{min-width:0}
+
+/* Controls of the concept page itself */
+.seg{display:inline-flex;border:1px solid var(--sumi-4);border-radius:8px;overflow:hidden;width:max-content;max-width:100%}
+.seg button,.step button{font:600 14px/1 var(--body);color:var(--sumi-1);background:none;border:0;padding:10px 13px;cursor:pointer;font-variant-numeric:tabular-nums}
+.seg button[aria-pressed="true"]{background:var(--sumi-1);color:var(--page)}
+.row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.step{display:inline-flex;align-items:center;border:1px solid var(--sumi-4);border-radius:8px;font:600 14px/1 var(--body)}
+.step output{min-width:2ch;text-align:center;font-variant-numeric:tabular-nums}
+.field{display:flex;align-items:center;gap:8px;font-size:15px}
+
+/* ---------- Petals, twig, seal ---------- */
+.pt{width:11px;fill:var(--sakura);stroke:var(--beni);stroke-width:1.6;vertical-align:-1px}
+.branch{flex:1;min-width:0;position:relative;display:flex;align-items:center;height:40px}
+.twig{width:100%;height:34px}
+.twig path{fill:none;stroke:var(--sumi-2);stroke-linecap:round}
+:root[data-theme="dark"] .twig path{stroke:var(--sumi-3)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .twig path{stroke:var(--sumi-3)}}
+.bud{fill:var(--beni)}
+.bloom{fill:var(--sakura);stroke:var(--beni);stroke-width:2.4}
+/* Fallen petals lie under the twig, on the lower edge of the bar */
+.fallen{position:absolute;right:4px;bottom:-9px;display:flex;align-items:center;gap:3px;font-size:12px;color:var(--sumi-3)}
+.fallen svg:nth-child(odd){transform:rotate(100deg)}
+.fallen svg:nth-child(even){transform:rotate(-140deg) translateY(2px)}
+.seal{flex:none;display:inline-grid;place-items:center;width:1.5em;height:1.5em;background:var(--shu);color:var(--on-shu);font:700 1em/1 var(--display);border-radius:16%;filter:url(#rough);transform:rotate(-3deg)}
+.seal>span{font-size:.92em;transform:translateY(-4%)}
+
+/* ---------- Board ---------- */
+/* The leaf must not create a stacking context: its plate lies below the disc, its sheet above it */
+.leaf{position:relative;width:100%}
+.plate{position:absolute;inset:0;z-index:0;background:var(--plate);border-radius:3px;box-shadow:-1px 1px 0 var(--shade),-7px 12px 26px var(--shade)}
+.sheet{position:relative;z-index:2;container-type:inline-size;width:100%}
+.board{--cell:calc(100cqw / var(--n));display:grid;grid-template-columns:repeat(var(--n),1fr);gap:1px;padding:1px;background:var(--ink);border-radius:3px}
+.c{position:relative;display:grid;place-items:center;aspect-ratio:1;min-width:0;background:var(--washi);color:var(--sumi-1);font:700 calc(var(--cell)*.6)/1 var(--display);font-variant-numeric:tabular-nums lining-nums}
+.c.b{background:none;color:var(--on-ink);font-family:var(--body)}
+.c.clue::before{content:"";position:absolute;inset:0;background:var(--on-ink);opacity:.42;clip-path:polygon(0 0,6% 0,100% 97.5%,100% 100%,97.5% 100%,0 6%)}
+.cr,.cd{position:absolute;font:600 calc(var(--cell)*.28)/1 var(--body)}
+.cr{top:11%;right:10%}
+.cd{bottom:11%;left:10%}
+.c.run{background:var(--light)}
+.c.sel{background:var(--glow);box-shadow:inset 0 0 0 calc(var(--cell)*.065) var(--beni)}
+.c.h .v{font:600 .88em/1 var(--body)}
+.c .pt{position:absolute;top:7%;right:7%;width:24%}
+.board.solved{background:var(--ink-thin)}
+.board.solved .c:not(.b){background:var(--washi-lit)}
+
+/* ---------- App mock (phone) ---------- */
+.a-bar,.dock,.slip,.door,.dialog{background:var(--grain),var(--glass);backdrop-filter:var(--frost);-webkit-backdrop-filter:var(--frost)}
+.app{position:relative;isolation:isolate;overflow:hidden;width:390px;max-width:100%;height:716px;background:var(--grain),linear-gradient(var(--page),var(--ground));color:var(--sumi-1);font:400 15px/1.35 var(--body);border-radius:36px;border:1px solid var(--sumi-5)}
+.stage{position:absolute;inset:0;padding:68px 16px 0}
+.sun{position:absolute;z-index:1;left:var(--sx);top:var(--sy);width:250px;aspect-ratio:1;border-radius:50%;translate:-50% -50%;background:var(--grain),var(--disc);box-shadow:0 0 0 46px var(--halo);filter:url(#brush)}
+.a-bar{position:absolute;inset:0 0 auto;z-index:3;display:flex;align-items:center;gap:8px;height:56px;padding:0 10px;box-shadow:inset 0 -1px 0 var(--glass-edge)}
+.icon-btn{flex:none;display:grid;place-items:center;width:40px;height:40px}
+.icon-btn svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.a-info{margin:0;max-width:none;font-size:13px;line-height:1.3;color:var(--sumi-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.a-info b{color:var(--sumi-1);font-weight:600}
+.a-bottom{position:absolute;inset:auto 8px 8px;z-index:3;display:flex;flex-direction:column;gap:8px}
+.dock{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:14px;box-shadow:inset 0 1px 0 var(--glass-edge),-6px 10px 24px var(--shade)}
+.read{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 10px;min-height:27px;padding:0 2px}
+.sums{font:600 14px/1.3 var(--body);font-variant-numeric:tabular-nums}
+.asks{display:flex;gap:12px}
+/* The price takes the place of the underline, so the tray keeps its height */
+.ask{display:inline-flex;flex-direction:column;align-items:center;gap:3px;font:600 12.5px/1 var(--body)}
+.ask i{display:flex;gap:1px;height:9px}
+.ask .pt{width:8px}
+.ask.plain{text-decoration:underline var(--beni) 1.5px;text-underline-offset:4px;padding:7px 0}
+.slip{display:flex;align-items:center;gap:10px;border-radius:2px;box-shadow:inset 0 1px 0 var(--glass-edge),-2px 3px 7px var(--shade);padding:6px 10px;font-size:12.5px}
+/* The tally: what was asked for above, the sum below */
+.tally{flex-direction:column;align-items:stretch;gap:5px;padding:9px 12px;font-variant-numeric:tabular-nums}
+.tally div{display:flex;justify-content:space-between;gap:10px}
+.tally .sum{border-top:1px solid var(--sumi-4);padding-top:5px;font-weight:600}
+.key{display:grid;place-items:center;font:600 13px/1 var(--body);color:var(--sumi-1);background:var(--washi);border-radius:7px;box-shadow:-1px 1px 0 var(--shade),-3px 5px 9px var(--shade)}
+.key.on,.cta{background:var(--sumi-1);color:var(--washi)}
+.tools{display:grid;grid-template-columns:46px 46px 1fr 1fr;gap:7px}
+.tools .key{height:40px}
+.turn{width:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.turn.redo{transform:scaleX(-1)}
+.pad{display:grid;grid-template-columns:repeat(9,1fr);gap:5px}
+.pad .key{height:54px;font:700 23px/1 var(--display)}
+.result{display:flex;align-items:center;gap:12px;padding:4px 2px;font-size:13px;color:var(--sumi-3);font-variant-numeric:tabular-nums}
+.result b{display:block;font:700 19px/1.2 var(--display);color:var(--sumi-1)}
+.result .seal{font-size:26px}
+.result .total{margin-left:auto;text-align:right}
+.cta{height:54px;font-size:14px}
+
+/* ---------- Cut-outs: one card each on the table ---------- */
+.shot{position:relative;isolation:isolate;overflow:hidden;width:340px;max-width:100%;padding:16px;background:var(--grain),linear-gradient(var(--page),var(--ground));color:var(--sumi-1);font:400 15px/1.35 var(--body);border:1px solid var(--sumi-5);border-radius:22px}
+.shot .sun{--sx:88%;--sy:92%;z-index:-1}
+.dialog{position:relative;display:flex;flex-direction:column;gap:14px;padding:20px;border-radius:18px;box-shadow:inset 0 1px 0 var(--glass-edge),-8px 14px 40px var(--shade-deep)}
+.dialog h4,.door h4{margin:0;font:700 21px/1.2 var(--display)}
+.dialog p{font-size:12.5px;color:var(--sumi-3)}
+.dialog .worth{font-size:14px;color:var(--sumi-1)}
+.legend{font:600 12px/1 var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--sumi-3)}
+.opts{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.opts .key{height:40px}
+.opts.sizes .key{align-content:end;gap:6px;height:64px;padding-bottom:9px;font-size:12px;font-variant-numeric:tabular-nums}
+.opts.sizes i{justify-self:center;width:calc(var(--w)*1.7px);height:calc(var(--h)*1.7px);border:1.5px solid currentColor;border-radius:2px}
+.line{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;font-variant-numeric:tabular-nums}
+.switch{flex:none;width:38px;height:22px;border-radius:11px;background:var(--sumi-4);padding:3px;display:flex}
+.switch::before{content:"";width:16px;border-radius:50%;background:var(--washi)}
+.switch.on{background:var(--sumi-1);justify-content:flex-end}
+.tick{flex:none;display:grid;place-items:center;width:20px;height:20px;border:1.5px solid var(--sumi-1);border-radius:4px;font-size:13px;line-height:1}
+.door{position:relative;display:flex;flex-direction:column;gap:2px;width:78%;min-height:400px;margin:-16px 0 -16px -16px;padding:22px 20px;border-right:4px solid var(--sumi-2);box-shadow:20px 0 44px var(--shade-deep)}
+.door h4{display:flex;align-items:center;gap:9px;margin-bottom:10px;font-size:20px}
+.door .line{font:600 15px/1 var(--body);border-bottom:1px solid var(--sumi-4);padding:16px 0}
+.door .line span{font-weight:500;color:var(--sumi-3)}
+.door small{margin-top:auto;font-size:12px;color:var(--sumi-3)}
+.big{font:700 44px/1 var(--display);font-variant-numeric:tabular-nums lining-nums}
+.big small{font:500 14px/1 var(--body);color:var(--sumi-3)}
+.log{display:flex;flex-direction:column}
+.log .line{padding:8px 0;border-top:1px solid var(--sumi-5);font-size:13px}
+.log .line span:nth-child(2){margin-left:auto;color:var(--sumi-3)}
+.log .line b{min-width:3ch;text-align:right}
+.link{font:600 13px/1 var(--body);text-decoration:underline var(--beni) 1.5px;text-underline-offset:4px}
+
+/* ---------- Calculator ---------- */
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:28px 48px;align-items:center;border-top:2px solid var(--sumi-1);padding-top:20px}
+@media (max-width:760px){.calc{grid-template-columns:minmax(0,1fr)}}
+.calc-in{display:flex;flex-direction:column;gap:14px}
+.calc-out{display:flex;flex-direction:column;gap:14px}
+.calc-out .branch{flex:none;height:64px}
+.calc-out .twig{height:60px}
+.calc-out .fallen{right:auto;left:0;bottom:-6px;flex-wrap:wrap}
+.calc-out p{font-size:15px;color:var(--sumi-3);font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+
+<!-- Shared shapes: one petal, a blossom made of five, a rough edge for the seal, an uneven brushed edge for the disc -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <path id="pt" d="M0 0C-8-8-11-16-8-22C-6-26-2-27 0-23C2-27 6-26 8-22C11-16 8-8 0 0Z"/>
+    <symbol id="blossom" viewBox="-30 -30 60 60">
+      <use href="#pt"/><use href="#pt" transform="rotate(72)"/><use href="#pt" transform="rotate(144)"/><use href="#pt" transform="rotate(216)"/><use href="#pt" transform="rotate(288)"/>
+    </symbol>
+    <filter id="rough" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="2" seed="3" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.8" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="brush" x="-30%" y="-30%" width="160%" height="160%">
+      <feTurbulence type="fractalNoise" baseFrequency=".011" numOctaves="2" seed="8" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="11" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+</svg>
+
+<main>
+
+<header>
+  <p class="kicker">Punktekonzept · Stand 11. Dezember 2026</p>
+  <h1>Was ein Blatt wert ist</h1>
+  <p class="lead">Jedes Rätsel hat einen Wert, der vor dem ersten Zug feststeht. Jede Hilfe kostet Blütenblätter und damit einen festen Teil davon. Wer löst, bekommt den Rest gutgeschrieben. Die Wertung ist ab Werk aus.</p>
+  <p class="note"><strong>Stand der Umsetzung:</strong> Gebaut. Die Startwerte sind die des Konzepts und brauchen noch Testspiele. Die drei Konzepte: <a href="konzept.html">Produkt</a> · <a href="layoutkonzept.html">Layout</a> · <strong>Wertung</strong></p>
+  <div class="seg" role="group" aria-label="Erscheinungsbild dieser Seite">
+    <button type="button" data-theme-set="" aria-pressed="true">System</button>
+    <button type="button" data-theme-set="light" aria-pressed="false">Tag</button>
+    <button type="button" data-theme-set="dark" aria-pressed="false">Nacht</button>
+  </div>
+</header>
+
+<section>
+  <h2>Kurzfassung</h2>
+  <ul class="rules">
+    <li><h3>Der Wert steht vorher fest</h3><p>Felder ohne Hinweisrand mal Stufe. Der Dialog „Neues Spiel“ nennt die Zahl, bevor das Rätsel entsteht.</p></li>
+    <li><h3>Der Preis steht am Knopf</h3><p>Kombinationen kosten ein Blütenblatt, Prüfen zwei, ein Hinweis drei. Ein Blatt ist ein Zwanzigstel des Werts.</p></li>
+    <li><h3>Der Zweig führt Buch</h3><p>Was gefallen ist, liegt unter dem Zweig. Am Ende blüht er so voll, wie Wert übrig ist.</p></li>
+    <li><h3>Aus heißt: wie heute</h3><p>Ohne Wertung zeigt die App keine Zahl und keinen Preis. Es bleibt bei „Gelöst mit 2 Hilfen“.</p></li>
+  </ul>
+</section>
+
+<section>
+  <h2>Die Rechnung</h2>
+  <p>Drei Schritte, jeder in einem Satz erklärbar. Die Zeit zählt nicht, die Komfort-Einstellungen auch nicht.</p>
+  <ol>
+    <li><strong>Wert</strong> = (Breite − 1) × (Höhe − 1) × Stufe. Leicht zählt einfach, Mittel doppelt, Schwer dreifach.</li>
+    <li><strong>Abzug</strong> = gefallene Blütenblätter, höchstens 20. Jedes kostet 5 % des Werts.</li>
+    <li><strong>Punkte</strong> = Wert × (20 − Blätter) ÷ 20, auf ganze Punkte gerundet. Weniger als 0 gibt es nicht.</li>
+  </ol>
+  <div class="two">
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Größe</th><th>Leicht</th><th>Mittel</th><th>Schwer</th></tr></thead>
+        <tbody id="worth-table"></tbody>
+      </table>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Hilfe</th><th>Preis</th><th>Warum</th></tr></thead>
+        <tbody id="price-table"></tbody>
+      </table>
+    </div>
+  </div>
+  <p class="note">Stufenfaktoren, Preise und die 20 Blätter sind Startwerte. Sie sind geschätzt, nicht gemessen, und brauchen Testspiele.</p>
+
+  <h3>Zum Ausprobieren</h3>
+  <div class="calc">
+    <div class="calc-in">
+      <div class="seg" id="calc-size" role="group" aria-label="Größe"></div>
+      <div class="seg" id="calc-level" role="group" aria-label="Stufe"></div>
+      <div class="row" id="calc-aids"></div>
+      <label class="field"><input type="checkbox" id="calc-printed"> Lösung gedruckt</label>
+    </div>
+    <div class="calc-out" aria-live="polite">
+      <span class="branch" id="calc-twig"></span>
+      <div class="big" id="calc-points"></div>
+      <p id="calc-line"></p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Im Spiel</h2>
+  <p>Die Wertung bekommt keinen eigenen Platz. Sie nutzt, was schon da ist: die Infozeile, den Zweig, die drei Anfragen und das Tablett.</p>
+  <div class="shots">
+    <figure>
+      <div id="phone-play"></div>
+      <figcaption><strong>Während des Spiels.</strong> Die Infozeile nennt den aktuellen Wert. Unter jeder Anfrage liegt ihr Preis, er ersetzt den Unterstrich. Ein Tipp auf Infozeile oder Zweig legt den Streifen mit der Abrechnung über das Tablett.</figcaption>
+    </figure>
+    <figure>
+      <div id="phone-solved"></div>
+      <figcaption><strong>Gelöst.</strong> Das Tablett zeigt Punkte, Rechnung und neuen Gesamtstand beim Siegel. Fünf von sechs Knospen öffnen sich, weil 80 % des Werts übrig sind.</figcaption>
+    </figure>
+  </div>
+  <p class="note">Das Beispielblatt ist ein 7 × 7 der Stufe Mittel: 36 Felder × 2 = 72 Punkte. Zeit und Gesamtstand sind Beispielwerte.</p>
+
+  <h3>Was der Zweig am Ende zeigt</h3>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Ergebnis</th><th>Zweig</th><th>Text auf dem Tablett</th></tr></thead>
+      <tbody>
+        <tr><td>Ohne Hilfen</td><td>Alle sechs Blüten</td><td>„72 Punkte · Gelöst ohne Hilfen“</td></tr>
+        <tr><td>Mit Hilfen</td><td>Eine bis fünf Blüten, je nach Rest</td><td>„58 Punkte · Gelöst mit 2 Hilfen · 72 − 14“</td></tr>
+        <tr><td>20 Blätter</td><td>Bleibt in Knospen</td><td>„0 Punkte · Gelöst mit 9 Hilfen“</td></tr>
+        <tr><td>Lösung gedruckt</td><td>Bleibt in Knospen</td><td>„0 Punkte · Lösung gedruckt“</td></tr>
+        <tr><td>Code schon gewertet</td><td>Blüht wie verdient</td><td>„Gelöst mit 2 Hilfen · schon gewertet“</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2>Davor und danach</h2>
+  <div class="shots">
+    <figure>
+      <div class="shot"><i class="sun"></i>
+        <div class="dialog">
+          <h4>Neues Spiel</h4>
+          <div class="opts sizes" id="shot-sizes"></div>
+          <div class="opts"><span class="key">Leicht</span><span class="key on">Mittel</span><span class="key">Schwer</span></div>
+          <p class="worth"><span data-petals="1"></span> Dieses Rätsel ist <b>162 Punkte</b> wert.</p>
+          <span class="key cta">Spiel starten</span>
+        </div>
+      </div>
+      <figcaption><strong>Neues Spiel.</strong> Die Zeile folgt der Auswahl. Bei einem Code, der schon gewertet ist, steht dort: „Dieser Code ist schon gewertet. Du spielst ohne Punkte.“</figcaption>
+    </figure>
+    <figure>
+      <div class="shot">
+        <div class="door">
+          <h4><span class="seal" aria-hidden="true"><span>和</span></span>Pure Kakuro</h4>
+          <div class="line">Neues Spiel</div>
+          <div class="line">Drucken</div>
+          <div class="line">Wertung <span>2.470</span></div>
+          <div class="line">Einstellungen</div>
+          <div class="line">Installieren</div>
+          <small>Rätsel-Code [Platzhalter]</small>
+        </div>
+      </div>
+      <figcaption><strong>Menü.</strong> Eine neue Zeile mit dem Gesamtstand. Sie fehlt, solange die Wertung aus ist.</figcaption>
+    </figure>
+    <figure>
+      <div class="shot"><i class="sun"></i>
+        <div class="dialog">
+          <h4>Wertung</h4>
+          <div class="big">2.470 <small>Punkte</small></div>
+          <div class="line"><span>Gelöste Rätsel</span><b>31</b></div>
+          <div class="line"><span>Davon ohne Hilfen</span><b>19</b></div>
+          <span class="legend">Zuletzt</span>
+          <div class="log" id="shot-log"></div>
+          <div class="line"><span class="link">So wird gewertet</span><span class="link">Zurücksetzen</span></div>
+        </div>
+      </div>
+      <figcaption><strong>Wertung.</strong> Gesamtstand, Quote und die letzten Ergebnisse mit ihren Blättern. „So wird gewertet“ zeigt die beiden Tabellen von oben, „Zurücksetzen“ fragt einmal nach.</figcaption>
+    </figure>
+    <figure>
+      <div class="shot"><i class="sun"></i>
+        <div class="dialog">
+          <h4>Einstellungen</h4>
+          <span class="legend">Wertung</span>
+          <div class="line">Punkte zählen <span class="switch"></span></div>
+          <p>Jedes Rätsel hat einen Wert. Hilfen kosten Blütenblätter, gelöste Rätsel bringen Punkte.</p>
+          <span class="legend">Komfort</span>
+          <div class="line">Notizen aufräumen <span class="switch"></span></div>
+        </div>
+      </div>
+      <figcaption><strong>Einstellungen.</strong> Eine eigene Gruppe mit einem Schalter, ab Werk aus. Der Satz darunter ist die ganze Erklärung, die Tabellen liegen im Dialog „Wertung“.</figcaption>
+    </figure>
+    <figure>
+      <div class="shot"><i class="sun"></i>
+        <div class="dialog">
+          <h4>Drucken</h4>
+          <span class="legend">Zusätze</span>
+          <div class="line">Notizen mitdrucken <span class="tick"></span></div>
+          <div class="line">Lösung auf zweiter Seite <span class="tick">✓</span></div>
+          <p><span data-petals="1"></span> Mit gedruckter Lösung ist dieses Rätsel 0 Punkte wert.</p>
+          <span class="key cta">Drucken</span>
+        </div>
+      </div>
+      <figcaption><strong>Drucken.</strong> Der Satz erscheint mit dem Haken, entwertet wird erst mit „Drucken“. Nach dem Lösen fehlt er, dann ist die Lösung kein Vorteil mehr.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <h2>Sonderfälle</h2>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Fall</th><th>Regel</th><th>Warum</th></tr></thead>
+      <tbody>
+        <tr><td>Lösung gedruckt</td><td>Das laufende Rätsel ist 0 Punkte wert. Es lässt sich weiterspielen und gilt am Ende als gelöst.</td><td>Die App kann nicht wissen, ob jemand nachschaut. Sie nimmt es an.</td></tr>
+        <tr><td>Derselbe Code noch einmal</td><td>Jeder Code wird nur einmal gewertet. Es zählt das erste Ergebnis.</td><td>Sonst ließen sich Punkte mit bekannter Lösung sammeln.</td></tr>
+        <tr><td>20 Blätter gefallen</td><td>Hilfen bleiben nutzbar und kosten nichts mehr. Die Preise an den Anfragen verschwinden.</td><td>Unter 0 gibt es nichts zu verlieren.</td></tr>
+        <tr><td>Hilfe, dann Rückgängig</td><td>Das Blatt bleibt liegen.</td><td>Gesehen ist gesehen. So zählt die App schon heute.</td></tr>
+        <tr><td>Abgebrochenes Rätsel</td><td>Keine Punkte, kein Abzug vom Gesamtstand.</td><td>Aufhören darf nichts kosten.</td></tr>
+        <tr><td>Schalter mitten im Spiel</td><td>Gewertet wird, wenn der Schalter beim Lösen an ist. Die Hilfen zählt die App immer mit.</td><td>Ausschalten, Hilfe holen und wieder einschalten bringt so nichts.</td></tr>
+        <tr><td>Wertung aus</td><td>Jede Anfrage kostet wie heute ein Blatt, der Zweig blüht beim Lösen ganz. Nichts wird gutgeschrieben, der Gesamtstand bleibt gespeichert.</td><td>Wer die Wertung nicht will, merkt von ihr nichts.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2>Einwände</h2>
+  <ul>
+    <li><strong>„Gutgeschrieben“ heißt: auf diesem Gerät.</strong> Die App hat keinen Server und kein Konto. Es gibt keinen Abgleich zwischen Geräten und keine Rangliste, und iOS kann den Speicher selten genutzter Web-Apps löschen.</li>
+    <li><strong>Eine Summe, die nur wächst, sagt wenig.</strong> Darum steht daneben die Quote ohne Hilfen. Ränge, Serien und Freischaltungen lasse ich weg: Sie belohnen Fleiß, nicht Denken.</li>
+    <li><strong>Der Wert zählt Felder, nicht Arbeit.</strong> Ein 14 × 14 mit vielen Blockfeldern ist so viel wert wie eines mit wenigen. Dafür ist die Zahl vor dem Start bekannt. Die Zahl der weißen Zellen wäre genauer, steht aber erst fest, wenn das Rätsel erzeugt ist.</li>
+    <li><strong>Wer bei jeder Zelle die Kombinationen aufruft, landet bei 0.</strong> Das ist gewollt, kann aber Gelegenheitsspieler vergraulen. Stellschraube ist die Zahl der Blätter je Rätsel.</li>
+    <li><strong>Der Preis unter dem Wort ersetzt den Unterstrich.</strong> So bleibt das Tablett gleich hoch. Ob die Anfragen dann noch als Knöpfe gelesen werden, muss ein Test am Telefon zeigen.</li>
+    <li><strong>Eine Zahl in der Leiste ist mehr als bisher.</strong> Sie bewegt sich nur, wenn du eine Hilfe holst. Stört sie trotzdem, bleibt sie im Streifen und verschwindet aus der Infozeile.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Umsetzung</h2>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Baustein</th><th>Änderung</th></tr></thead>
+      <tbody>
+        <tr><td>Rechnung</td><td>Neues Modul <code>src/engine/score.ts</code> mit Wert, Blättern, Punkten und Blütenzahl als reine Funktionen, dazu Tests.</td></tr>
+        <tr><td>Spielstand</td><td>Die Hilfen werden nach Art gezählt statt als eine Zahl, dazu kommt ein Merker „Lösung gedruckt“. Neue Speicherversion 5. Alte Stände kennen die Art nicht, ihre Hilfen zählen als je ein Blatt.</td></tr>
+        <tr><td>Gesamtstand</td><td>Eigener Speicherplatz mit einer Liste der Gutschriften: Code, Größe, Stufe, Blätter, Punkte, Datum. Er übersteht „Neues Spiel“ und erkennt doppelte Codes.</td></tr>
+        <tr><td>Einstellung</td><td><code>scoring</code>, Vorgabe aus. Eigene Gruppe „Wertung“ im Dialog.</td></tr>
+        <tr><td>Oberfläche</td><td>Infozeile, Zweig, Anfragen, Ergebnis, Menüzeile, Dialog „Wertung“, je eine Zeile in „Neues Spiel“ und „Drucken“.</td></tr>
+        <tr><td>Texte</td><td>Alle neuen Texte in beiden Wörterbüchern.</td></tr>
+        <tr><td>Konzept</td><td>In <a href="konzept.html">konzept.html</a> stand, „Gelöst mit 3 Hilfen“ sei die einzige Wertung. Der Satz gilt jetzt nur noch für die Vorgabe.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2>Entschieden</h2>
+  <ul>
+    <li>Die Wertung ist ab Werk aus.</li>
+    <li>Blütenblätter sind die Einheit für den Abzug.</li>
+    <li>Der Ausdruck mit Lösung entwertet das Rätsel.</li>
+  </ul>
+  <h3>So gebaut</h3>
+  <p>Zu diesen Fragen gab es keinen Einwand. Gebaut ist die Vorgabe des Konzepts.</p>
+  <ul>
+    <li><strong>Stufenfaktoren:</strong> 1, 2 und 3.</li>
+    <li><strong>Preise:</strong> 1, 2 und 3 Blätter bei 20 Blättern je Rätsel.</li>
+    <li><strong>Codes:</strong> Jeder Code zählt einmal, mit dem ersten Ergebnis.</li>
+    <li><strong>Zahl in der Leiste:</strong> Der aktuelle Wert steht dauernd in der Infozeile.</li>
+    <li><strong>Wertung aus:</strong> Der Zweig zeigt ein Blatt je Anfrage und blüht beim Lösen ganz.</li>
+  </ul>
+  <h3>Über das Konzept hinaus</h3>
+  <ul>
+    <li><strong>Doppelter Code:</strong> Die Infozeile zeigt „schon gewertet“ statt einer Zahl. Die Preise bleiben stehen, weil der Zweig weiter zählt.</li>
+    <li><strong>Gedruckte Lösung:</strong> Die Preise verschwinden auch dann, nicht nur bei 20 gefallenen Blättern.</li>
+    <li><strong>Abrechnung:</strong> Sie bekommt eine Zeile „Höchstens 20“, sobald mehr angefragt wurde, als Blätter da sind.</li>
+    <li><strong>Gewertetes Ergebnis:</strong> Auf dem Tablett fehlt die Zeit. Sie steht weiter in der Leiste.</li>
+    <li><strong>Rätsel mit 0 Punkten:</strong> Sie zählen bei „Gelöste Rätsel“ mit.</li>
+    <li><strong>Alte Spielstände:</strong> Ihre Hilfen stehen in der Abrechnung als „Hilfen aus älterem Spielstand“.</li>
+    <li><strong>Zurücksetzen:</strong> Der zweite Tipp muss innerhalb von drei Sekunden kommen.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Noch offen</h2>
+  <ol>
+    <li><strong>Startwerte:</strong> Stufenfaktoren, Preise und die 20 Blätter sind geschätzt. Sie brauchen Testspiele.</li>
+    <li><strong>Preis statt Unterstrich:</strong> Ob die Anfragen noch als Knöpfe gelesen werden, muss ein Test am Telefon zeigen.</li>
+    <li><strong>Dialog „Wertung“ am Telefon:</strong> Mit aufgeklappten Regeln ist er höher als der Bildschirm und scrollt.</li>
+    <li><strong>Drucken:</strong> Das Entwerten ist mit einem simulierten Druckereignis geprüft, nicht mit einem echten Druckdialog.</li>
+  </ol>
+</section>
+
+</main>
+
+<script>
+// ---------- The rule (to become src/engine/score.ts) ----------
+const PETALS_PER_PUZZLE = 20;
+const BUD_COUNT = 6;
+const LEVELS = [["Leicht", 1], ["Mittel", 2], ["Schwer", 3]];
+const SIZES = [[6, 6], [8, 8], [10, 10], [9, 13], [14, 14]];
+const AIDS = [
+  { name: "Kombinationen", price: 1, why: "Eine Tabelle, die man auswendig lernen könnte." },
+  { name: "Prüfen", price: 2, why: "Sagt, was falsch ist, aber nicht, was richtig wäre." },
+  { name: "Hinweis", price: 3, why: "Die App trägt eine Ziffer ein." },
+];
+const worth = (width, height, factor) => (width - 1) * (height - 1) * factor;
+
+/** counts: how often each aid was used, in the order of AIDS. */
+function score(value, counts, printed = false) {
+  const aids = counts.reduce((sum, count) => sum + count, 0);
+  const petals = Math.min(PETALS_PER_PUZZLE, counts.reduce((sum, count, k) => sum + count * AIDS[k].price, 0));
+  const share = printed ? 0 : (PETALS_PER_PUZZLE - petals) / PETALS_PER_PUZZLE;
+  const points = Math.round(value * share);
+  // All blossoms only without any aid; none once nothing is left.
+  const blooms = share === 1 ? BUD_COUNT : share === 0 ? 0 : Math.min(BUD_COUNT - 1, Math.max(1, Math.round(share * BUD_COUNT)));
+  return { aids, petals, points, blooms, printed };
+}
+const helpText = ({ aids, printed }) => (printed ? "Lösung gedruckt" : aids === 0 ? "Gelöst ohne Hilfen" : `Gelöst mit ${aids} ${aids === 1 ? "Hilfe" : "Hilfen"}`);
+
+// ---------- Small parts shared by all mockups ----------
+const $ = id => document.getElementById(id);
+const petals = count => '<svg class="pt" viewBox="-12 -29 24 30" aria-hidden="true"><use href="#pt"/></svg>'.repeat(count);
+const BUDS = [[118, 22], [80, 8], [66, 18], [34, 28], [26, 13], [4, 9]];
+const MAX_DRAWN = 8;
+function branch(blooms, fallen, maxDrawn = MAX_DRAWN) {
+  const buds = BUDS.map(([x, y], k) => (k < blooms ? `<use class="bloom" href="#blossom" x="${x - 8}" y="${y - 8}" width="16" height="16"/>` : `<circle class="bud" cx="${x}" cy="${y}" r="2.6"/>`)).join("");
+  return `<svg class="twig" viewBox="0 0 140 34" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">
+    <path d="M140 24C112 20 92 27 66 18C48 12 30 16 4 9" stroke-width="2.4"/>
+    <path d="M96 23C92 14 86 10 80 8M50 14C46 22 40 26 34 28M40 14C36 12 31 12 26 13" stroke-width="1.5"/>${buds}</svg>
+    <span class="fallen">${petals(Math.min(fallen, maxDrawn))}${fallen > maxDrawn ? `<span>+${fallen - maxDrawn}</span>` : ""}</span>`;
+}
+const ICONS = { menu: "M4 7h16M4 12h16M4 17h16", pen: "M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 3L8.5 19 4 20zM14.5 6l3 3" };
+const turn = (cls = "") => `<svg class="turn${cls}" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8h8a4.5 4.5 0 0 1 0 9H8M4 8l3.5-3.5M4 8l3.5 3.5"/></svg>`;
+const icon = name => `<span class="icon-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name]}"/></svg></span>`;
+document.querySelectorAll("[data-petals]").forEach(host => (host.innerHTML = petals(+host.dataset.petals)));
+
+// ---------- Demo board ('#' = block, digit = solution) ----------
+const LAYOUT = ["#######", "#13##79", "#214698", "##5218#", "#6897##", "#921357", "#84##91"];
+const N = LAYOUT.length;
+const at = (row, col) => LAYOUT[row]?.[col] ?? "#";
+/** The white cells that follow (row, col) in one direction. */
+function runFrom(row, col, dRow, dCol) {
+  const run = [];
+  for (row += dRow, col += dCol; at(row, col) !== "#"; row += dRow, col += dCol) run.push(row * N + col);
+  return run;
+}
+const sumOf = run => run.reduce((sum, cell) => sum + +at(Math.floor(cell / N), cell % N), 0);
+
+function board({ empty = [], selected = -1, hinted = -1, solved = false }) {
+  const lit = new Set(selected < 0 ? [] : [[0, 1], [0, -1], [1, 0], [-1, 0]].flatMap(([dRow, dCol]) => runFrom(Math.floor(selected / N), selected % N, dRow, dCol)));
+  const cells = [...LAYOUT.join("")].map((digit, cell) => {
+    if (digit !== "#") {
+      const state = cell === selected ? " sel" : lit.has(cell) ? " run" : "";
+      return `<span class="c${state}${cell === hinted ? " h" : ""}">${cell === hinted ? petals(1) : ""}<span class="v">${empty.includes(cell) ? "" : digit}</span></span>`;
+    }
+    const [across, down] = [[0, 1], [1, 0]].map(([dRow, dCol]) => runFrom(Math.floor(cell / N), cell % N, dRow, dCol));
+    const clue = (run, cls) => (run.length ? `<span class="${cls}">${sumOf(run)}</span>` : "");
+    return `<span class="c b${across.length || down.length ? " clue" : ""}">${clue(across, "cr")}${clue(down, "cd")}</span>`;
+  });
+  return `<div class="board${solved ? " solved" : ""}" style="--n:${N}">${cells.join("")}</div>`;
+}
+
+// ---------- Phones ----------
+const DEMO_VALUE = worth(N, N, 2);
+const DEMO_COUNTS = [1, 0, 1];
+const DEMO = score(DEMO_VALUE, DEMO_COUNTS);
+const TOTAL_BEFORE = 2412;
+const number = value => value.toLocaleString("de-DE");
+
+function phone({ label, info, blooms, sun, boardOptions, bottom }) {
+  return `<div class="app" role="img" aria-label="${label}">
+    <div class="stage"><div class="leaf"><div class="plate"></div><div class="sheet">${board(boardOptions)}</div></div></div>
+    <i class="sun" style="--sx:${sun[0]};--sy:${sun[1]}"></i>
+    <div class="a-bar">${icon("menu")}<p class="a-info">7 × 7 · Mittel<br>12:47 · <b>${info}</b></p><span class="branch">${branch(blooms, DEMO.petals)}</span>${icon("pen")}</div>
+    <div class="a-bottom">${bottom}</div>
+  </div>`;
+}
+const SELECTED = 18;
+const tallyRows = DEMO_COUNTS.map((count, k) => (count ? `<div><span>${count} × ${AIDS[k].name}</span><span>${petals(count * AIDS[k].price)}</span></div>` : "")).join("");
+
+$("phone-play").innerHTML = phone({
+  label: "Spielansicht mit Wertung: aktueller Wert in der Leiste, Preise an den Anfragen, Streifen mit der Abrechnung",
+  info: `${DEMO.points} Punkte`,
+  blooms: 0,
+  sun: ["66%", "50%"],
+  boardOptions: { empty: [SELECTED, 19, 20, 25, 30, 31, 37, 38, 39, 40, 41, 44, 47, 48], selected: SELECTED, hinted: 23 },
+  bottom: `<div class="slip tally">${tallyRows}<div class="sum"><span>Wert ${DEMO_VALUE} − ${DEMO_VALUE - DEMO.points}</span><span>jetzt ${DEMO.points} Punkte</span></div></div>
+    <div class="dock">
+      <div class="read"><span class="sums">→ ${sumOf(runFrom(2, 0, 0, 1))} in 6 · ↓ ${sumOf(runFrom(1, 4, 1, 0))} in 4</span>
+        <span class="asks">${AIDS.map(({ name, price }) => `<span class="ask">${name}<i>${petals(price)}</i></span>`).join("")}</span></div>
+      <div class="tools"><span class="key">${turn()}</span><span class="key">${turn(" redo")}</span><span class="key">Löschen</span><span class="key">Notizen</span></div>
+      <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(digit => `<span class="key">${digit}</span>`).join("")}</div>
+    </div>`,
+});
+$("phone-solved").innerHTML = phone({
+  label: "Gelöstes Rätsel mit Wertung: Punkte, Rechnung und Gesamtstand auf dem Tablett",
+  info: `${DEMO.points} Punkte`,
+  blooms: DEMO.blooms,
+  sun: ["50%", "247px"],
+  boardOptions: { solved: true, hinted: 23 },
+  bottom: `<div class="dock">
+      <div class="result"><span class="seal" aria-hidden="true"><span>和</span></span>
+        <span><b>${DEMO.points} Punkte</b>${helpText(DEMO)} · ${DEMO_VALUE} − ${DEMO_VALUE - DEMO.points}</span>
+        <span class="total"><b>${number(TOTAL_BEFORE + DEMO.points)}</b>Gesamt</span></div>
+      <span class="key cta">Neues Spiel</span>
+    </div>`,
+});
+
+// ---------- Tables and cut-outs ----------
+const sizeName = ([width, height]) => `${width} × ${height}`;
+$("worth-table").innerHTML = SIZES.map(size => `<tr><td>${sizeName(size)}</td>${LEVELS.map(([, factor]) => `<td>${worth(...size, factor)}</td>`).join("")}</tr>`).join("");
+$("price-table").innerHTML = AIDS.map(({ name, price, why }) => `<tr><td>${name}</td><td>${petals(price)}</td><td>${why}</td></tr>`).join("");
+$("shot-sizes").innerHTML = SIZES.map((size, k) => `<span class="key${k === 2 ? " on" : ""}"><i style="--w:${size[0]};--h:${size[1]}"></i>${sizeName(size)}</span>`).join("");
+// Example results: size, level index, aid counts, solution printed
+const LOG = [[[10, 10], 1, [1, 0, 1], false], [[6, 6], 2, [0, 0, 0], false], [[14, 14], 0, [2, 0, 0], true], [[8, 8], 1, [4, 1, 0], false]];
+$("shot-log").innerHTML = LOG.map(([size, level, counts, printed]) => {
+  const result = score(worth(...size, LEVELS[level][1]), counts, printed);
+  const cost = printed ? "Lösung gedruckt" : result.petals ? `${petals(1)} ${result.petals}` : "ohne Hilfen";
+  return `<div class="line"><span>${sizeName(size)} · ${LEVELS[level][0]}</span><span>${cost}</span><b>${result.points}</b></div>`;
+}).join("");
+
+// ---------- Calculator ----------
+const calc = { size: 2, level: 1, counts: [0, 0, 0], printed: false };
+const segment = (host, labels, key) => {
+  host.innerHTML = labels.map((label, k) => `<button type="button" data-k="${k}">${label}</button>`).join("");
+  host.addEventListener("click", event => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    calc[key] = +button.dataset.k;
+    renderCalc();
+  });
+};
+segment($("calc-size"), SIZES.map(sizeName), "size");
+segment($("calc-level"), LEVELS.map(([name]) => name), "level");
+$("calc-aids").innerHTML = AIDS.map(({ name }, k) => `<span class="field">${name}<span class="step"><button type="button" data-k="${k}" data-by="-1" aria-label="${name} weniger">−</button><output></output><button type="button" data-k="${k}" data-by="1" aria-label="${name} mehr">+</button></span></span>`).join("");
+$("calc-aids").addEventListener("click", event => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  const k = +button.dataset.k;
+  calc.counts[k] = Math.max(0, calc.counts[k] + +button.dataset.by);
+  renderCalc();
+});
+$("calc-printed").addEventListener("change", event => {
+  calc.printed = event.target.checked;
+  renderCalc();
+});
+function renderCalc() {
+  const value = worth(...SIZES[calc.size], LEVELS[calc.level][1]);
+  const result = score(value, calc.counts, calc.printed);
+  [["calc-size", calc.size], ["calc-level", calc.level]].forEach(([id, active]) => [...$(id).children].forEach((button, k) => button.setAttribute("aria-pressed", k === active)));
+  $("calc-aids").querySelectorAll("output").forEach((output, k) => (output.textContent = calc.counts[k]));
+  $("calc-twig").innerHTML = branch(result.blooms, result.petals, PETALS_PER_PUZZLE);
+  $("calc-points").innerHTML = `${result.points} <small>Punkte</small>`;
+  $("calc-line").textContent = `${helpText(result)} · Wert ${value} · ${result.petals} ${result.petals === 1 ? "Blatt" : "Blätter"} · Abzug ${value - result.points}`;
+}
+renderCalc();
+
+// ---------- Theme of this page ----------
+document.querySelectorAll("[data-theme-set]").forEach(button => button.addEventListener("click", () => {
+  const theme = button.dataset.themeSet;
+  if (theme) document.documentElement.dataset.theme = theme;
+  else delete document.documentElement.dataset.theme;
+  document.querySelectorAll("[data-theme-set]").forEach(other => other.setAttribute("aria-pressed", other === button));
+}));
+</script>
+</body>
+</html>
