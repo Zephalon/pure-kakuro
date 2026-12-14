@@ -2,10 +2,10 @@
 
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { GenerateRequest } from "@/engine/generator";
-import { worth } from "@/engine/score";
+import { PETALS_PER_PUZZLE, worth } from "@/engine/score";
 import type { Puzzle } from "@/engine/types";
 import { generateGame } from "@/game/generate";
-import type { InkTool } from "@/game/ink";
+import { DEFAULT_INK, type InkColor, type InkTool } from "@/game/ink";
 import { creditFor, isRated, totalOf, type Ledger } from "@/game/ledger";
 import { completedRuns, fillRatio, isFull, NO_CELL, runsOfCell, scoreOf, wrongCells, type GameState } from "@/game/state";
 import { useGame } from "@/game/useGame";
@@ -13,6 +13,7 @@ import { useLedger } from "@/game/useLedger";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { Dictionary } from "@/i18n/dictionaries/en";
 import { useServiceWorker } from "@/pwa/useServiceWorker";
+import type { Settings } from "@/settings/settings";
 import { useSettings } from "@/settings/useSettings";
 import { Board } from "./Board";
 import controls from "./controls.module.css";
@@ -28,6 +29,7 @@ import { PrintDialog } from "./PrintDialog";
 import { DEFAULT_PRINT_OPTIONS, PrintSheet, type PrintOptions } from "./PrintSheet";
 import { Scene, type Ripple } from "./Scene";
 import { ScoreDialog } from "./ScoreDialog";
+import { ScoreRules } from "./ScoreRules";
 import { Seal } from "./Seal";
 import { SettingsDialog } from "./SettingsDialog";
 import { SketchPanel } from "./SketchPanel";
@@ -37,7 +39,7 @@ import { useBoardView } from "./useBoardView";
 import { Wordmark } from "./Wordmark";
 
 type Generation = "idle" | "busy" | "failed";
-type Dialog = "menu" | "new-game" | "print" | "score" | "settings" | null;
+type Dialog = "menu" | "new-game" | "print" | "score" | "score-rules" | "settings" | null;
 /** How a sheet stands with the ledger: it earns points, its code was rated before, or nothing is counted. */
 type Rating = "rated" | "repeat" | "none";
 
@@ -144,6 +146,9 @@ export function GameScreen() {
   const [printRequests, setPrintRequests] = useState(0);
   /** The drawing tool in hand, or null while playing with digits. */
   const [tool, setTool] = useState<InkTool | null>(null);
+  const [inkColor, setInkColor] = useState<InkColor>(DEFAULT_INK);
+  /** The dialog the rules were opened from; closing them goes back there. */
+  const [rulesFrom, setRulesFrom] = useState<Dialog>(null);
   const [ripples, setRipples] = useState<readonly Ripple[]>([]);
   /** The puzzle whose tally lies open; a new sheet starts without one. */
   const [tallyOf, setTallyOf] = useState<Puzzle | null>(null);
@@ -157,6 +162,15 @@ export function GameScreen() {
   // Without a game there is nothing to show, so the new game dialog opens by itself.
   const dialog: Dialog = isMaking ? null : game === null ? "new-game" : requestedDialog;
   const closeDialog = () => setRequestedDialog(null);
+  const openRules = (from: Dialog) => {
+    setRulesFrom(from);
+    setRequestedDialog("score-rules");
+  };
+  // Whoever switches scoring on is told first what it counts.
+  const changeSettingsExplained = (changes: Partial<Settings>) => {
+    changeSettings(changes);
+    if (changes.scoring && !settings.scoring) openRules("settings");
+  };
   const changes = useChanges(sheet);
   // A solved sheet is a picture: nothing on it is selected any more.
   const selected = sheet && !sheet.solved ? sheet.selected : NO_CELL;
@@ -182,7 +196,7 @@ export function GameScreen() {
       dispatch({ type: "deselect" });
       if (water) setRipples((rings) => [...rings.slice(1 - MAX_RIPPLES), { id: (rings.at(-1)?.id ?? 0) + 1, ...water }]);
     },
-    onStroke: (stroke) => dispatch({ type: "draw", stroke }),
+    onStroke: (points) => dispatch({ type: "draw", stroke: { color: inkColor, points } }),
     onErase: (x, y) => dispatch({ type: "eraseInk", x, y }),
   });
 
@@ -250,7 +264,17 @@ export function GameScreen() {
       return {
         kind: "sketch",
         content: (
-          <SketchPanel tool={tool} hasInk={current.ink.length > 0} onTool={setTool} onClear={() => dispatch({ type: "clearInk" })} />
+          <SketchPanel
+            tool={tool}
+            color={inkColor}
+            hasInk={current.ink.length > 0}
+            onTool={setTool}
+            onColor={(color) => {
+              setInkColor(color);
+              setTool("pen");
+            }}
+            onClear={() => dispatch({ type: "clearInk" })}
+          />
         ),
       };
     }
@@ -323,9 +347,9 @@ export function GameScreen() {
           </span>
         )}
       </span>
+      {/* Priced, an aid takes as many petals as it costs and a printed solution all of them; unpriced, each takes one. */}
       <Twig
-        petals={scoring ? result.petals : result.aids}
-        bloom={sheet.solved ? (scoring ? result.share : 1) : undefined}
+        lost={!scoring ? result.aids : sheet.solutionPrinted ? PETALS_PER_PUZZLE : result.petals}
         celebrate={changes.solvedNow}
         label={t.aidsUsed(result.aids)}
       />
@@ -359,6 +383,7 @@ export function GameScreen() {
               notes={sheet.notes}
               hints={sheet.hints}
               ink={sheet.ink}
+              inkColor={inkColor}
               selected={selected}
               extra={extra}
               highlighted={highlighted}
@@ -410,14 +435,20 @@ export function GameScreen() {
               ) : (
                 <div className={styles.account}>{account}</div>
               )}
-              {transformed && <IconButton icon="fit" label={t.fitBoard} onClick={reset} />}
-              {/* Fingers pinch; these two are for the mouse. */}
-              <IconButton icon="minus" label={t.zoomOut} className={styles.mouseOnly} onClick={() => zoomBy(-1)} />
-              <IconButton icon="plus" label={t.zoomIn} className={styles.mouseOnly} onClick={() => zoomBy(1)} />
               <IconButton icon="pen" label={t.sketch} aria-pressed={tool !== null} onClick={() => setTool(tool ? null : "pen")} />
             </>
           )}
         </header>
+
+        {/* The bar belongs to the twig; zooming lies on the stage, where it is done. */}
+        {sheet && (
+          <div className={`${controls.glass} ${styles.zoom}`} data-transformed={transformed || undefined}>
+            {/* Fingers pinch; these two are for the mouse. */}
+            <IconButton icon="plus" label={t.zoomIn} className={styles.mouseOnly} onClick={() => zoomBy(1)} />
+            <IconButton icon="minus" label={t.zoomOut} className={styles.mouseOnly} onClick={() => zoomBy(-1)} />
+            {transformed && <IconButton icon="fit" label={t.fitBoard} onClick={reset} />}
+          </div>
+        )}
 
         <div ref={bottomRef} className={styles.bottom}>
           <div className={styles.float}>
@@ -460,8 +491,20 @@ export function GameScreen() {
           onPrint={print}
           onCancel={closeDialog}
         />
-        <ScoreDialog open={dialog === "score"} ledger={ledger} onReset={resetLedger} onClose={closeDialog} />
-        <SettingsDialog open={dialog === "settings"} settings={settings} onChange={changeSettings} onClose={closeDialog} />
+        <ScoreDialog
+          open={dialog === "score"}
+          ledger={ledger}
+          onRules={() => openRules("score")}
+          onReset={resetLedger}
+          onClose={closeDialog}
+        />
+        <ScoreRules open={dialog === "score-rules"} onClose={() => setRequestedDialog(rulesFrom)} />
+        <SettingsDialog
+          open={dialog === "settings"}
+          settings={settings}
+          onChange={changeSettingsExplained}
+          onClose={closeDialog}
+        />
       </div>
 
       {game && <PrintSheet game={game} options={printOptions} t={t} />}

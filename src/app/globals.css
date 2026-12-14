@@ -41,8 +41,11 @@
   --beni: light-dark(#bd3d66, #f59db3);
   --shu: light-dark(#d4381f, #ff7658);
   --on-shu: light-dark(#fff8f0, #210f0a);
-  /* Indigo for handwritten notes: readable on paper and on the ink ground alike. */
+  /* Pen colours for handwritten notes, readable on paper and on the ink ground alike: indigo first, then sprout green, golden yellow, wisteria. */
   --ai: light-dark(#5b7fd6, #8fb0ff);
+  --moegi: light-dark(#4c9a3c, #92d47a);
+  --yamabuki: light-dark(#c98200, #f4c14f);
+  --fuji: light-dark(#8a5dc8, #c6a6f4);
 
   /* The disc under the sheet, and the dark plate that keeps thin ink dark where no disc shows. */
   --disc: light-dark(#e2492d, #c4361e);

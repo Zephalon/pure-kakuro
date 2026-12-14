@@ -1,64 +1,64 @@
-import { bloomCount } from "@/engine/score";
-import { Petal, PETAL_PATH } from "./Petal";
+"use client";
+
+import { useState, type CSSProperties } from "react";
+import { PETAL_PATH } from "./Petal";
 import styles from "./Twig.module.css";
 
-/** Where the buds sit on the twig, in its 140 × 34 drawing. */
-const BUDS = [
-  [118, 22],
-  [80, 8],
-  [66, 18],
-  [34, 28],
-  [26, 13],
-  [4, 9],
+/** Where the blossoms sit on the twig, in its 132 × 56 drawing, from the tip inwards. */
+const BLOSSOMS = [
+  [18, 35],
+  [50, 16],
+  [82, 39],
+  [113, 17],
 ] as const;
-const PETAL_TURNS = [0, 72, 144, 216, 288];
-/** More fallen petals than this are counted instead of drawn. */
-const MAX_PETALS = 8;
+/** The five petals of a blossom, in the order they fall: those hanging down go first. */
+const PETAL_TURNS = [144, 216, 72, 288, 0];
+/** Every petal of the twig: one for each petal a sheet has. */
+const PETALS = BLOSSOMS.flatMap(([x, y]) => PETAL_TURNS.map((turn) => ({ x, y, turn })));
 
 interface Props {
   /** Petals that have fallen for the help the player asked for. */
-  petals: number;
-  /** Once the puzzle is solved: the share of the buds that open, from 0 to 1. */
-  bloom?: number;
-  /** The puzzle was solved just now, so the blossoms open one after the other. */
+  lost: number;
+  /** The puzzle was solved just now, so what is left of the blossoms opens once more. */
   celebrate: boolean;
   /** Read out in place of the drawing. */
   label: string;
 }
 
 /**
- * The twig in the bar. It carries buds from the start and tells nothing about
- * the entries; it blooms once the puzzle is solved, as fully as the help that
- * was asked for allows. What that help has cost lies under it as petals.
+ * The twig in the bar. It tells nothing about the entries: it starts in full
+ * bloom, four blossoms of five petals, and every help the player asks for
+ * takes petals off it, from the tip inwards. What hangs there at the end is
+ * what the sheet has kept.
  */
-export function Twig({ petals, bloom, celebrate, label }: Props) {
-  const shown = Math.min(petals, MAX_PETALS);
-  const open = bloom === undefined ? 0 : bloomCount(bloom, BUDS.length);
+export function Twig({ lost, celebrate, label }: Props) {
+  const gone = Math.min(lost, PETALS.length);
+  // Only petals lost with the last change are seen falling; those lost before are simply not there.
+  const [fall, setFall] = useState({ gone, from: gone });
+  if (fall.gone !== gone) setFall({ gone, from: Math.min(fall.gone, gone) });
+  const from = fall.gone === gone ? fall.from : Math.min(fall.gone, gone);
+
   return (
     <span className={styles.branch} role="img" aria-label={label}>
-      <svg className={styles.twig} viewBox="0 0 140 34" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">
-        <path className={styles.wood} d="M140 24C112 20 92 27 66 18C48 12 30 16 4 9" strokeWidth="2.4" />
-        <path className={styles.wood} d="M96 23C92 14 86 10 80 8M50 14C46 22 40 26 34 28M40 14C36 12 31 12 26 13" strokeWidth="1.5" />
-        {BUDS.map(([x, y], index) =>
-          index < open ? (
-            <g key={index} transform={`translate(${x} ${y}) scale(.27)`}>
-              <g className={`${styles.bloom} ${celebrate ? styles.open : ""}`} style={{ animationDelay: `${index * 130 + 500}ms` }}>
-                {PETAL_TURNS.map((turn) => (
-                  <path key={turn} d={PETAL_PATH} transform={`rotate(${turn})`} />
-                ))}
+      <svg className={styles.twig} viewBox="0 0 132 56" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">
+        <path className={styles.wood} d="M132 36C118 32 104 35 90 31C70 26 46 36 18 35" strokeWidth="2.6" />
+        <path className={styles.wood} d="M118 33C117 27 116 22 113 17M64 30C60 26 55 21 50 16M92 31C89 34 86 37 82 39" strokeWidth="1.6" />
+        {PETALS.map(({ x, y, turn }, index) =>
+          index < from ? null : (
+            <g key={index} transform={`translate(${x} ${y})`}>
+              <g
+                className={index < gone ? styles.fell : celebrate ? styles.open : undefined}
+                style={{ "--i": index < gone ? index - from : Math.floor(index / PETAL_TURNS.length) } as CSSProperties}
+              >
+                <path className={styles.petal} d={PETAL_PATH} transform={`scale(.48) rotate(${turn})`} />
               </g>
             </g>
-          ) : (
-            <circle key={index} className={styles.bud} cx={x} cy={y} r="2.6" />
           ),
         )}
-      </svg>
-      <span className={styles.fallen} aria-hidden="true">
-        {Array.from({ length: shown }, (_, index) => (
-          <Petal key={index} className={styles.petal} />
+        {BLOSSOMS.map(([x, y], index) => (
+          <circle key={index} className={styles.calyx} cx={x} cy={y} r="2.6" />
         ))}
-        {petals > MAX_PETALS && <span>+{petals - MAX_PETALS}</span>}
-      </span>
+      </svg>
     </span>
   );
 }

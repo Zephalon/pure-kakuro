@@ -1,7 +1,7 @@
 import { combinations, digitBit, type DigitSet } from "../engine/combinations";
 import { NO_AIDS, score, worth, type AidCounts, type AidKind, type Score } from "../engine/score";
 import type { Difficulty, Direction, Puzzle, Run } from "../engine/types";
-import { eraseAt, type Stroke } from "./ink";
+import { eraseAt, type InkStroke } from "./ink";
 
 export type MoveDirection = "up" | "down" | "left" | "right";
 
@@ -36,7 +36,7 @@ export interface GameState {
   /** Cells whose digit the app filled in as a hint; they stay recognisable as not the player's own. */
   hints: boolean[];
   /** Handwritten notes on top of the board. They are not part of the undo history. */
-  ink: Stroke[];
+  ink: InkStroke[];
   /** The selected cell, or `NO_CELL` while the player is only looking. */
   selected: number;
   /** Further cells selected by dragging; notes and erasing apply to them too. */
@@ -82,7 +82,7 @@ export type GameAction =
   | { type: "check" }
   | { type: "hint" }
   | { type: "tick"; ms: number }
-  | { type: "draw"; stroke: Stroke }
+  | { type: "draw"; stroke: InkStroke }
   | { type: "eraseInk"; x: number; y: number }
   | { type: "clearInk" }
   | { type: "solutionPrinted" }
@@ -241,15 +241,34 @@ function nextEmptyInRun(state: GameState): number {
 
 // ---------- Entering ----------
 
-/** Toggles a pencil mark in every selected empty cell: on, unless all of them have it already. */
+/**
+ * Cells a note goes into. A single cell takes it even over its digit; across
+ * several cells only the empty ones do, so dragging never wipes out entries.
+ */
+function noteTargets(state: GameState): number[] {
+  const cells = [state.selected, ...state.extra].filter((cell) => isWhite(state, cell));
+  return cells.length === 1 ? cells : cells.filter((cell) => state.values[cell] === 0);
+}
+
+/** A digit hides the notes of its cell, so replacing it starts from none. */
+const visibleNotes = (state: GameState, cell: number): DigitSet => (state.values[cell] === 0 ? state.notes[cell]! : 0);
+
+/** Pencil marks that every note target has. A note key for one of them takes it away again. */
+export function sharedNotes(state: GameState): DigitSet {
+  const targets = noteTargets(state);
+  return targets.length === 0 ? 0 : targets.reduce((set, cell) => set & visibleNotes(state, cell), ~0);
+}
+
+/** Toggles a pencil mark in the note targets: on, unless all of them have it already. */
 function enterNote(state: GameState, digit: number): GameState {
   const bit = digitBit(digit);
-  // Notes only go into empty cells, so they never overwrite an entry.
-  const targets = [state.selected, ...state.extra].filter((cell) => state.values[cell] === 0);
-  const remove = targets.every((cell) => state.notes[cell]! & bit);
+  const remove = (sharedNotes(state) & bit) !== 0;
   return commit(
     state,
-    targets.map((cell) => ({ cell, value: 0, notes: remove ? state.notes[cell]! & ~bit : state.notes[cell]! | bit })),
+    noteTargets(state).map((cell) => {
+      const notes = visibleNotes(state, cell);
+      return { cell, value: 0, notes: remove ? notes & ~bit : notes | bit };
+    }),
   );
 }
 
@@ -285,7 +304,7 @@ export function gameReducer(state: GameState, action: GameAction, rules: GameRul
     case "deselect":
       return state.selected === NO_CELL ? state : { ...state, selected: NO_CELL, extra: [], showCombinations: false };
     case "draw":
-      return action.stroke.length < 2 ? state : { ...state, ink: [...state.ink, action.stroke] };
+      return action.stroke.points.length < 2 ? state : { ...state, ink: [...state.ink, action.stroke] };
     case "eraseInk": {
       const ink = eraseAt(state.ink, action.x, action.y, ERASER_RADIUS);
       return ink === state.ink ? state : { ...state, ink };

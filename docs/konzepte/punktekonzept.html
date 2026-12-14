@@ -239,7 +239,7 @@ figcaption{font-size:14px;color:var(--sumi-3);max-width:44ch}
   <ul class="rules">
     <li><h3>Der Wert steht vorher fest</h3><p>Felder ohne Hinweisrand mal Stufe. Der Dialog „Neues Spiel“ nennt die Zahl, bevor das Rätsel entsteht.</p></li>
     <li><h3>Der Preis steht am Knopf</h3><p>Kombinationen kosten ein Blütenblatt, Prüfen zwei, ein Hinweis drei. Ein Blatt ist ein Zwanzigstel des Werts.</p></li>
-    <li><h3>Der Zweig führt Buch</h3><p>Was gefallen ist, liegt unter dem Zweig. Am Ende blüht er so voll, wie Wert übrig ist.</p></li>
+    <li><h3>Der Zweig führt Buch</h3><p>Der Zweig steht von Anfang an in voller Blüte: vier Blüten mit je fünf Blättern, eines für jedes Blatt des Rätsels. Jede Hilfe lässt ihre Blätter fallen, von der Spitze her. Was am Ende noch hängt, ist der Wert, der übrig ist.</p></li>
     <li><h3>Aus heißt: wie heute</h3><p>Ohne Wertung zeigt die App keine Zahl und keinen Preis. Es bleibt bei „Gelöst mit 2 Hilfen“.</p></li>
   </ul>
 </section>
@@ -294,7 +294,7 @@ figcaption{font-size:14px;color:var(--sumi-3);max-width:44ch}
     </figure>
     <figure>
       <div id="phone-solved"></div>
-      <figcaption><strong>Gelöst.</strong> Das Tablett zeigt Punkte, Rechnung und neuen Gesamtstand beim Siegel. Fünf von sechs Knospen öffnen sich, weil 80 % des Werts übrig sind.</figcaption>
+      <figcaption><strong>Gelöst.</strong> Das Tablett zeigt Punkte, Rechnung und neuen Gesamtstand beim Siegel. Am Zweig hängen noch 16 der 20 Blätter, weil 80 % des Werts übrig sind.</figcaption>
     </figure>
   </div>
   <p class="note">Das Beispielblatt ist ein 7 × 7 der Stufe Mittel: 36 Felder × 2 = 72 Punkte. Zeit und Gesamtstand sind Beispielwerte.</p>
@@ -304,11 +304,11 @@ figcaption{font-size:14px;color:var(--sumi-3);max-width:44ch}
     <table>
       <thead><tr><th>Ergebnis</th><th>Zweig</th><th>Text auf dem Tablett</th></tr></thead>
       <tbody>
-        <tr><td>Ohne Hilfen</td><td>Alle sechs Blüten</td><td>„72 Punkte · Gelöst ohne Hilfen“</td></tr>
-        <tr><td>Mit Hilfen</td><td>Eine bis fünf Blüten, je nach Rest</td><td>„58 Punkte · Gelöst mit 2 Hilfen · 72 − 14“</td></tr>
-        <tr><td>20 Blätter</td><td>Bleibt in Knospen</td><td>„0 Punkte · Gelöst mit 9 Hilfen“</td></tr>
-        <tr><td>Lösung gedruckt</td><td>Bleibt in Knospen</td><td>„0 Punkte · Lösung gedruckt“</td></tr>
-        <tr><td>Code schon gewertet</td><td>Blüht wie verdient</td><td>„Gelöst mit 2 Hilfen · schon gewertet“</td></tr>
+        <tr><td>Ohne Hilfen</td><td>Alle vier Blüten, 20 Blätter</td><td>„72 Punkte · Gelöst ohne Hilfen“</td></tr>
+        <tr><td>Mit Hilfen</td><td>Die Blätter, die noch hängen</td><td>„58 Punkte · Gelöst mit 2 Hilfen · 72 − 14“</td></tr>
+        <tr><td>20 Blätter</td><td>Kahl</td><td>„0 Punkte · Gelöst mit 9 Hilfen“</td></tr>
+        <tr><td>Lösung gedruckt</td><td>Kahl</td><td>„0 Punkte · Lösung gedruckt“</td></tr>
+        <tr><td>Code schon gewertet</td><td>Trägt, was noch hängt</td><td>„Gelöst mit 2 Hilfen · schon gewertet“</td></tr>
       </tbody>
     </table>
   </div>
@@ -355,7 +355,7 @@ figcaption{font-size:14px;color:var(--sumi-3);max-width:44ch}
           <div class="line"><span class="link">So wird gewertet</span><span class="link">Zurücksetzen</span></div>
         </div>
       </div>
-      <figcaption><strong>Wertung.</strong> Gesamtstand, Quote und die letzten Ergebnisse mit ihren Blättern. „So wird gewertet“ zeigt die beiden Tabellen von oben, „Zurücksetzen“ fragt einmal nach.</figcaption>
+      <figcaption><strong>Wertung.</strong> Gesamtstand, Quote und die letzten Ergebnisse mit ihren Blättern. „So wird gewertet“ öffnet die Regeln als eigenen Dialog, „Zurücksetzen“ fragt einmal nach.</figcaption>
     </figure>
     <figure>
       <div class="shot"><i class="sun"></i>
@@ -368,7 +368,7 @@ figcaption{font-size:14px;color:var(--sumi-3);max-width:44ch}
           <div class="line">Notizen aufräumen <span class="switch"></span></div>
         </div>
       </div>
-      <figcaption><strong>Einstellungen.</strong> Eine eigene Gruppe mit einem Schalter, ab Werk aus. Der Satz darunter ist die ganze Erklärung, die Tabellen liegen im Dialog „Wertung“.</figcaption>
+      <figcaption><strong>Einstellungen.</strong> Eine eigene Gruppe mit einem Schalter, ab Werk aus. Wer ihn einschaltet, bekommt sofort die Regeln mit beiden Tabellen gezeigt. Schließen führt zurück in die Einstellungen.</figcaption>
     </figure>
     <figure>
       <div class="shot"><i class="sun"></i>
@@ -398,7 +398,7 @@ figcaption{font-size:14px;color:var(--sumi-3);max-width:44ch}
         <tr><td>Hilfe, dann Rückgängig</td><td>Das Blatt bleibt liegen.</td><td>Gesehen ist gesehen. So zählt die App schon heute.</td></tr>
         <tr><td>Abgebrochenes Rätsel</td><td>Keine Punkte, kein Abzug vom Gesamtstand.</td><td>Aufhören darf nichts kosten.</td></tr>
         <tr><td>Schalter mitten im Spiel</td><td>Gewertet wird, wenn der Schalter beim Lösen an ist. Die Hilfen zählt die App immer mit.</td><td>Ausschalten, Hilfe holen und wieder einschalten bringt so nichts.</td></tr>
-        <tr><td>Wertung aus</td><td>Jede Anfrage kostet wie heute ein Blatt, der Zweig blüht beim Lösen ganz. Nichts wird gutgeschrieben, der Gesamtstand bleibt gespeichert.</td><td>Wer die Wertung nicht will, merkt von ihr nichts.</td></tr>
+        <tr><td>Wertung aus</td><td>Jede Anfrage kostet wie heute ein Blatt, gleich welcher Art. Nichts wird gutgeschrieben, der Gesamtstand bleibt gespeichert.</td><td>Wer die Wertung nicht will, merkt von ihr nichts.</td></tr>
       </tbody>
     </table>
   </div>
@@ -448,7 +448,7 @@ figcaption{font-size:14px;color:var(--sumi-3);max-width:44ch}
     <li><strong>Preise:</strong> 1, 2 und 3 Blätter bei 20 Blättern je Rätsel.</li>
     <li><strong>Codes:</strong> Jeder Code zählt einmal, mit dem ersten Ergebnis.</li>
     <li><strong>Zahl in der Leiste:</strong> Der aktuelle Wert steht dauernd in der Infozeile.</li>
-    <li><strong>Wertung aus:</strong> Der Zweig zeigt ein Blatt je Anfrage und blüht beim Lösen ganz.</li>
+    <li><strong>Wertung aus:</strong> Der Zweig verliert ein Blatt je Anfrage.</li>
   </ul>
   <h3>Über das Konzept hinaus</h3>
   <ul>
@@ -467,7 +467,7 @@ figcaption{font-size:14px;color:var(--sumi-3);max-width:44ch}
   <ol>
     <li><strong>Startwerte:</strong> Stufenfaktoren, Preise und die 20 Blätter sind geschätzt. Sie brauchen Testspiele.</li>
     <li><strong>Preis statt Unterstrich:</strong> Ob die Anfragen noch als Knöpfe gelesen werden, muss ein Test am Telefon zeigen.</li>
-    <li><strong>Dialog „Wertung“ am Telefon:</strong> Mit aufgeklappten Regeln ist er höher als der Bildschirm und scrollt.</li>
+    <li><strong>Dialog „So wird gewertet“ am Telefon:</strong> Mit beiden Tabellen kann er höher als der Bildschirm sein und scrollt.</li>
     <li><strong>Drucken:</strong> Das Entwerten ist mit einem simulierten Druckereignis geprüft, nicht mit einem echten Druckdialog.</li>
   </ol>
 </section>

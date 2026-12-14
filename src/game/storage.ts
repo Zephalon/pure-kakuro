@@ -1,9 +1,8 @@
 import { NO_AIDS } from "../engine/score";
+import { DEFAULT_INK, type Stroke } from "./ink";
 import type { CellSnapshot, GameState } from "./state";
 
 const STORAGE_KEY = "pure-kakuro:game";
-/** Bump when the shape of GameState changes, and convert older saves in `migrate`. */
-const SAVE_VERSION = 5;
 
 interface SavedGame {
   version: number;
@@ -17,7 +16,9 @@ type GameStateV2 = Omit<GameStateV3, "ink">;
 /** Version 3 did not remember which digits were hints. */
 type GameStateV3 = Omit<GameStateV4, "hints">;
 /** Version 4 counted aids as one number and knew neither a printed solution nor a rating. */
-type GameStateV4 = Omit<GameState, "aids" | "solutionPrinted" | "credited"> & { aids: number };
+type GameStateV4 = Omit<GameStateV5, "aids" | "solutionPrinted" | "credited"> & { aids: number };
+/** Version 5 had one pen colour, so strokes were bare lists of points. */
+type GameStateV5 = Omit<GameState, "ink"> & { ink: Stroke[] };
 
 function fromV1(old: GameStateV1): GameStateV2 {
   const steps = (history: CellSnapshot[]) => history.map((snapshot) => [snapshot]);
@@ -29,28 +30,28 @@ const fromV2 = (old: GameStateV2): GameStateV3 => ({ ...old, ink: [] });
 const fromV3 = (old: GameStateV3): GameStateV4 => ({ ...old, hints: old.values.map(() => false) });
 
 /** The kind of the old aids is unknown, so each of them counts as the cheapest. */
-const fromV4 = (old: GameStateV4): GameState => ({
+const fromV4 = (old: GameStateV4): GameStateV5 => ({
   ...old,
   aids: { ...NO_AIDS, earlier: old.aids },
   solutionPrinted: false,
   credited: null,
 });
 
+const fromV5 = (old: GameStateV5): GameState => ({
+  ...old,
+  ink: old.ink.map((points) => ({ color: DEFAULT_INK, points })),
+});
+
+/** Each step lifts a save by one version: the first turns version 1 into 2. */
+const STEPS: ((old: never) => unknown)[] = [fromV1, fromV2, fromV3, fromV4, fromV5];
+/** When the shape of GameState changes, add a step for the previous shape; the version follows. */
+const SAVE_VERSION = STEPS.length + 1;
+
 function migrate(saved: SavedGame | null): GameState | null {
-  switch (saved?.version) {
-    case SAVE_VERSION:
-      return saved.state;
-    case 4:
-      return fromV4(saved.state as unknown as GameStateV4);
-    case 3:
-      return fromV4(fromV3(saved.state as unknown as GameStateV3));
-    case 2:
-      return fromV4(fromV3(fromV2(saved.state as unknown as GameStateV2)));
-    case 1:
-      return fromV4(fromV3(fromV2(fromV1(saved.state as unknown as GameStateV1))));
-    default:
-      return null;
-  }
+  const version = saved?.version ?? 0;
+  if (!saved || !Number.isInteger(version) || version < 1 || version > SAVE_VERSION) return null;
+  const steps = STEPS.slice(version - 1) as ((old: unknown) => unknown)[];
+  return steps.reduce((state, step) => step(state), saved.state as unknown) as GameState;
 }
 
 /** There is exactly one save slot; saving replaces it. */

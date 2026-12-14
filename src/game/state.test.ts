@@ -12,12 +12,13 @@ import {
   NO_CELL,
   runsOfCell,
   scoreOf,
+  sharedNotes,
   wrongCells,
   type GameAction,
   type GameRules,
   type GameState,
 } from "./state";
-import { addPoint, strokePath, type Stroke } from "./ink";
+import { addPoint, strokePath, type InkStroke, type Stroke } from "./ink";
 import { parseSavedGame } from "./storage";
 
 // Cells 4, 5, 7, 8 are white; sums: across 4 and 6, down 3 and 7.
@@ -58,11 +59,6 @@ describe("notes", () => {
   it("toggles pencil marks", () => {
     const state = play(noting(), digit(1), digit(3), digit(9), digit(3));
     expect(digitsOf(state.notes[4]!)).toEqual([1, 9]);
-  });
-
-  it("never overwrites an entered digit", () => {
-    const state = play(start(), digit(7), { type: "toggleNoteMode" }, digit(2));
-    expect([state.values[4], state.notes[4]]).toEqual([7, 0]);
   });
 
   it("keeps notes of other cells when a digit is placed", () => {
@@ -203,6 +199,31 @@ describe("scoring", () => {
   });
 });
 
+describe("notes over a digit", () => {
+  it("replaces the digit of a single selected cell", () => {
+    const state = play(start(), digit(5), { type: "toggleNoteMode" }, digit(3));
+    expect([state.values[4], state.notes[4]]).toEqual([0, digitBit(3)]);
+    expect(play(state, { type: "undo" }).values[4]).toBe(5);
+  });
+
+  it("replaces a hinted digit and forgets that it was one", () => {
+    const state = play(start(), { type: "hint" }, { type: "digit", digit: 2, asNote: true });
+    expect([state.values[4], state.hints[4], state.notes[4]]).toEqual([0, false, digitBit(2)]);
+  });
+
+  it("tells which notes the keys would take away again", () => {
+    const state = play(start(), { type: "toggleNoteMode" }, digit(1), digit(3), { type: "extend", cell: 5 }, digit(3));
+    expect(sharedNotes(state)).toBe(digitBit(3));
+    expect(sharedNotes(play(start(), digit(5)))).toBe(0);
+    expect(sharedNotes(play(start(), { type: "deselect" }))).toBe(0);
+  });
+
+  it("leaves digits alone when several cells are selected", () => {
+    const state = play(start(), digit(5), { type: "extend", cell: 5 }, { type: "digit", digit: 3, asNote: true });
+    expect([state.values[4], state.notes[4], state.notes[5]]).toEqual([5, 0, digitBit(3)]);
+  });
+});
+
 describe("selecting several cells", () => {
   const extend = (cell: number): GameAction => ({ type: "extend", cell });
 
@@ -234,7 +255,7 @@ describe("selecting several cells", () => {
   });
 });
 
-describe("long press on a digit", () => {
+describe("noting a single digit", () => {
   it("notes the digit without switching the mode", () => {
     const state = play(start(), { type: "digit", digit: 6, asNote: true });
     expect([state.notes[4], state.values[4], state.noteMode]).toEqual([digitBit(6), 0, false]);
@@ -297,16 +318,22 @@ describe("no selection", () => {
 });
 
 describe("handwritten notes", () => {
-  const drawn = () => play(start(), { type: "draw", stroke: [1, 1, 1.5, 1.5] }, { type: "draw", stroke: [2, 2] });
+  const ink = (color: InkStroke["color"], ...points: number[]): InkStroke => ({ color, points });
+  const drawn = () => play(start(), { type: "draw", stroke: ink("ai", 1, 1, 1.5, 1.5) }, { type: "draw", stroke: ink("fuji", 2, 2) });
 
-  it("collects strokes without touching the undo history", () => {
+  it("collects strokes with their colour, without touching the undo history", () => {
     const state = drawn();
-    expect(state.ink).toHaveLength(2);
+    expect(state.ink.map(({ color }) => color)).toEqual(["ai", "fuji"]);
     expect(state.undo).toHaveLength(0);
   });
 
+  it("ignores strokes without a point", () => {
+    const state = start();
+    expect(play(state, { type: "draw", stroke: ink("ai") })).toBe(state);
+  });
+
   it("erases the strokes the eraser touches", () => {
-    expect(play(drawn(), { type: "eraseInk", x: 1.25, y: 1.3 }).ink).toEqual([[2, 2]]);
+    expect(play(drawn(), { type: "eraseInk", x: 1.25, y: 1.3 }).ink).toEqual([ink("fuji", 2, 2)]);
     const state = drawn();
     expect(play(state, { type: "eraseInk", x: 0, y: 2.5 })).toBe(state);
   });
@@ -337,8 +364,14 @@ describe("saved games", () => {
   };
 
   it("reads the current format", () => {
-    const state = play(start(), digit(1), { type: "check" });
-    expect(parseSavedGame(JSON.stringify({ version: 5, state }))).toEqual(state);
+    const state = play(start(), digit(1), { type: "check" }, { type: "draw", stroke: { color: "moegi", points: [1, 1] } });
+    expect(parseSavedGame(JSON.stringify({ version: 6, state }))).toEqual(state);
+  });
+
+  it("converts saves from version 5, whose strokes were all indigo", () => {
+    const current = play(start(), { type: "draw", stroke: { color: "ai", points: [1, 1, 2, 2] } });
+    const old = { ...current, ink: [[1, 1, 2, 2]] };
+    expect(parseSavedGame(JSON.stringify({ version: 5, state: old }))).toEqual(current);
   });
 
   it("converts saves from version 4, whose aids each count as one petal", () => {
@@ -380,8 +413,9 @@ describe("saved games", () => {
     expect(parseSavedGame(null)).toBeNull();
     expect(parseSavedGame("{")).toBeNull();
     expect(parseSavedGame(JSON.stringify({ version: 99, state: start() }))).toBeNull();
-    expect(parseSavedGame(JSON.stringify({ version: 5, state: { ...start(), values: [] } }))).toBeNull();
-    expect(parseSavedGame(JSON.stringify({ version: 5, state: { ...start(), hints: [] } }))).toBeNull();
-    expect(parseSavedGame(JSON.stringify({ version: 5, state: { ...start(), aids: 2 } }))).toBeNull();
+    expect(parseSavedGame(JSON.stringify({ version: 0, state: start() }))).toBeNull();
+    expect(parseSavedGame(JSON.stringify({ version: 6, state: { ...start(), values: [] } }))).toBeNull();
+    expect(parseSavedGame(JSON.stringify({ version: 6, state: { ...start(), hints: [] } }))).toBeNull();
+    expect(parseSavedGame(JSON.stringify({ version: 6, state: { ...start(), aids: 2 } }))).toBeNull();
   });
 });

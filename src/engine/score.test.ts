@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SIZE_PRESETS } from "./presets";
-import { bloomCount, NO_AIDS, PETALS_PER_PUZZLE, score, worth } from "./score";
+import { NO_AIDS, PETALS_PER_PUZZLE, score, worth } from "./score";
 
 describe("worth", () => {
   it("counts the cells without the clue row and column, times the level", () => {
@@ -37,19 +37,5 @@ describe("score", () => {
   it("rounds to whole points", () => {
     expect(score(25, { ...NO_AIDS, combinations: 1 }).points).toBe(24); // 23.75
     expect(score(25, { ...NO_AIDS, check: 1 }).points).toBe(23); // 22.5 rounds up
-  });
-});
-
-describe("bloomCount", () => {
-  it("opens every bud only if nothing was lost, and none if nothing is left", () => {
-    expect(bloomCount(1, 6)).toBe(6);
-    expect(bloomCount(0, 6)).toBe(0);
-  });
-
-  it("opens at least one and never all in between", () => {
-    expect(bloomCount(0.95, 6)).toBe(5);
-    expect(bloomCount(0.8, 6)).toBe(5);
-    expect(bloomCount(0.5, 6)).toBe(3);
-    expect(bloomCount(0.05, 6)).toBe(1);
   });
 });

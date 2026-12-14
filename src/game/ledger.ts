@@ -48,6 +48,9 @@ export const isRated = (ledger: Ledger, code: string): boolean => ledger.some((c
 
 export const totalOf = (ledger: Ledger): number => ledger.reduce((sum, credit) => sum + credit.points, 0);
 
+/** The most points a single puzzle earned, or 0 for an empty ledger. */
+export const bestIn = (ledger: Ledger): number => ledger.reduce((best, credit) => Math.max(best, credit.points), 0);
+
 /** Rated puzzles that were solved without any help. */
 export const unaidedIn = (ledger: Ledger): number =>
   ledger.filter((credit) => credit.petals === 0 && !credit.solutionPrinted).length;

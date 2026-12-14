@@ -1,6 +1,8 @@
 import type { AidKind } from "@/engine/score";
 import type { Difficulty } from "@/engine/types";
+import type { InkColor } from "@/game/ink";
 import type { Theme } from "@/settings/settings";
+import { shortDate } from "../format";
 
 /** Whole numbers the way the language groups them. */
 const formatNumber = (value: number) => value.toLocaleString("en");
@@ -11,6 +13,7 @@ const solvedWith = (aids: number) => (aids === 0 ? "Solved without help" : `Solv
 export const en = {
   languageName: "English",
   formatNumber,
+  formatDate: shortDate("en"),
   languageSwitch: "Language",
 
   boardLabel: "Puzzle grid",
@@ -34,6 +37,8 @@ export const en = {
   sketch: "Write by hand",
   pen: "Pen",
   eraser: "Eraser",
+  penColor: "Pen colour",
+  penColors: { ai: "Indigo", moegi: "Green", yamabuki: "Yellow", fuji: "Violet" } satisfies Record<InkColor, string>,
   clearSketch: "Clear all",
   clearSketchConfirm: "Really all?",
 
@@ -72,8 +77,11 @@ export const en = {
   worthNotice: (count: number) => `This puzzle is worth ${points(count)}.`,
   ratedCodeNotice: "This code is already rated. You play without points.",
   printWorthNotice: "With its solution printed this puzzle is worth 0 points.",
-  solvedPuzzles: "Solved puzzles",
-  solvedUnaided: "Of these without help",
+  solvedPuzzles: "Solved",
+  solvedUnaided: "Without help",
+  bestResult: "Best puzzle",
+  /** Read out for the strip of petals beside a result. */
+  petalsKept: (kept: number, total: number) => `${kept} of ${total} petals kept`,
   recentCredits: "Latest",
   noCredits: "Nothing rated yet.",
   scoreRules: "How scoring works",

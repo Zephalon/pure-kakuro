@@ -1,3 +1,4 @@
+import { shortDate } from "../format";
 import type { Dictionary } from "./en";
 
 const formatNumber = (value: number) => value.toLocaleString("de-DE");
@@ -8,6 +9,7 @@ const solvedWith = (aids: number) => (aids === 0 ? "Gelöst ohne Hilfen" : `Gel�
 export const de: Dictionary = {
   languageName: "Deutsch",
   formatNumber,
+  formatDate: shortDate("de-DE"),
   languageSwitch: "Sprache",
 
   boardLabel: "Spielfeld",
@@ -30,6 +32,8 @@ export const de: Dictionary = {
   sketch: "Von Hand notieren",
   pen: "Stift",
   eraser: "Radierer",
+  penColor: "Stiftfarbe",
+  penColors: { ai: "Indigo", moegi: "Grün", yamabuki: "Gelb", fuji: "Violett" },
   clearSketch: "Alles löschen",
   clearSketchConfirm: "Wirklich alles?",
 
@@ -63,8 +67,10 @@ export const de: Dictionary = {
   worthNotice: (count) => `Dieses Rätsel ist ${points(count)} wert.`,
   ratedCodeNotice: "Dieser Code ist schon gewertet. Du spielst ohne Punkte.",
   printWorthNotice: "Mit gedruckter Lösung ist dieses Rätsel 0 Punkte wert.",
-  solvedPuzzles: "Gelöste Rätsel",
-  solvedUnaided: "Davon ohne Hilfen",
+  solvedPuzzles: "Gelöst",
+  solvedUnaided: "Ohne Hilfen",
+  bestResult: "Bestes Rätsel",
+  petalsKept: (kept, total) => `${kept} von ${total} Blütenblättern behalten`,
   recentCredits: "Zuletzt",
   noCredits: "Noch nichts gewertet.",
   scoreRules: "So wird gewertet",

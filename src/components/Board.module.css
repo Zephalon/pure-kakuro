@@ -24,6 +24,11 @@
   transition: transform 0.2s ease-out;
 }
 
+/* While a finger or the wheel moves the board, its picture is scaled as it is and drawn sharp again afterwards. */
+.leaf > [data-moving="true"] {
+  will-change: transform;
+}
+
 /* The dark ground that keeps thin ink dark wherever no disc shows through. */
 .plate {
   position: relative;
@@ -120,13 +125,12 @@ button.cell:focus-visible {
   background: var(--glow);
 }
 
-/* The frame of the selected cell is drawn in one stroke. */
+/* The frame of the selected cell is drawn in one stroke, square like the cell it sits in. */
 .selected::after {
   content: "";
   position: absolute;
   inset: 0;
   border: calc(var(--cell) * 0.065) solid var(--beni);
-  border-radius: 2px;
   mask: conic-gradient(from -45deg, #000 var(--draw), #0000 0);
   animation: draw 0.24s ease-out;
 }

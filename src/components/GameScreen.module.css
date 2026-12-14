@@ -3,7 +3,8 @@
  * the sheet itself, and frosted glass for everything above it.
  */
 .screen {
-  --bar-height: 3.5rem;
+  /* High enough for the twig to be read at a glance: its petals are the account of the sheet. */
+  --bar-height: 4rem;
   --edge: 0.75rem;
   --gap: 0.5rem;
   /*
@@ -162,8 +163,26 @@ button.account {
   background: var(--shu);
 }
 
+/* Zooming floats on the stage in the corner under the menu: a small strip of the same glass. */
+.zoom {
+  position: absolute;
+  top: calc(var(--bar-height) + env(safe-area-inset-top) + var(--gap));
+  left: var(--gap);
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-control);
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    -2px 3px 7px var(--shade);
+}
+
 @media (pointer: coarse) {
   .mouseOnly {
+    display: none;
+  }
+
+  /* Fingers only need the way back, and only once the board has been moved. */
+  .zoom:not([data-transformed]) {
     display: none;
   }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { puzzleFromSolution } from "../engine/puzzle";
-import { creditFor, isRated, parseLedger, totalOf, unaidedIn, withCredit, type Credit } from "./ledger";
+import { bestIn, creditFor, isRated, parseLedger, totalOf, unaidedIn, withCredit, type Credit } from "./ledger";
 import { createGame, gameReducer, scoreOf } from "./state";
 
 const game = createGame(puzzleFromSolution(["###", "#13", "#24"]), "hard", "3x3H1-1");
@@ -29,13 +29,14 @@ describe("ledger", () => {
     expect(withCredit(ledger, credit({ code: "3x3H1-2" }))).toHaveLength(2);
   });
 
-  it("adds up the points and counts the sheets solved without help", () => {
+  it("adds up the points, counts the sheets solved without help and finds the best", () => {
     const ledger = [
       credit({ code: "a", points: 12 }),
       credit({ code: "b", points: 7, petals: 4 }),
       credit({ code: "c", points: 0, solutionPrinted: true }),
     ];
-    expect([totalOf(ledger), unaidedIn(ledger)]).toEqual([19, 1]);
+    expect([totalOf(ledger), unaidedIn(ledger), bestIn(ledger)]).toEqual([19, 1, 12]);
+    expect(bestIn([])).toBe(0);
   });
 
   it("survives storage: reads what it wrote and drops what is damaged", () => {

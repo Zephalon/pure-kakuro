@@ -3,7 +3,7 @@
 import { memo, type AnimationEvent, type CSSProperties, type MouseEvent, type Ref } from "react";
 import { DIGITS, digitBit } from "@/engine/combinations";
 import type { BlockCell, Puzzle } from "@/engine/types";
-import { strokePath, type Stroke } from "@/game/ink";
+import { inkToken, strokePath, type InkColor, type InkStroke } from "@/game/ink";
 import styles from "./Board.module.css";
 import { Petal } from "./Petal";
 
@@ -17,7 +17,9 @@ interface Props {
   /** Cells whose digit came from the app; they are set in the printed face and keep a petal. */
   hints?: readonly boolean[];
   /** Handwritten notes on top of the board. */
-  ink?: readonly Stroke[];
+  ink?: readonly InkStroke[];
+  /** Colour of the stroke being drawn. */
+  inkColor?: InkColor;
   selected?: number;
   /** Further selected cells. */
   extra?: ReadonlySet<number>;
@@ -54,19 +56,21 @@ interface Props {
 
 const classes = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(" ");
 
-interface InkLayerProps extends Pick<Props, "ink" | "liveStrokeRef"> {
+interface InkLayerProps extends Pick<Props, "ink" | "inkColor" | "liveStrokeRef"> {
   width: number;
   height: number;
 }
 
+const penStyle = (color: InkColor | undefined) => (color ? { stroke: inkToken(color) } : undefined);
+
 /** Memoised, because the strokes rarely change while the board renders every second. */
-const InkLayer = memo(function InkLayer({ ink, liveStrokeRef, width, height }: InkLayerProps) {
+const InkLayer = memo(function InkLayer({ ink, inkColor, liveStrokeRef, width, height }: InkLayerProps) {
   return (
     <svg className={styles.ink} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true">
       {ink?.map((stroke, index) => (
-        <path key={index} d={strokePath(stroke)} />
+        <path key={index} d={strokePath(stroke.points)} style={penStyle(stroke.color)} />
       ))}
-      {liveStrokeRef && <path ref={liveStrokeRef} />}
+      {liveStrokeRef && <path ref={liveStrokeRef} style={penStyle(inkColor)} />}
     </svg>
   );
 });
@@ -77,7 +81,7 @@ const settle = (event: AnimationEvent<HTMLDivElement>) => {
 };
 
 export function Board(props: Props) {
-  const { puzzle, label, values, notes, hints, ink, selected = -1, extra, highlighted, wrong, completedRuns } = props;
+  const { puzzle, label, values, notes, hints, ink, inkColor, selected = -1, extra, highlighted, wrong, completedRuns } = props;
   const { fresh, gone, checked, fullButWrong, solved, onSelect, onSelectRun, cellLabel, frameRef, plateRef, liveStrokeRef } = props;
   const WhiteCell = onSelect ? "button" : "div";
   // Exactly one cell is reachable with Tab: the selected one, or the first if none is selected.
@@ -187,7 +191,7 @@ export function Board(props: Props) {
           })}
         </div>
         {(ink || liveStrokeRef) && (
-          <InkLayer ink={ink} liveStrokeRef={liveStrokeRef} width={puzzle.width} height={puzzle.height} />
+          <InkLayer ink={ink} inkColor={inkColor} liveStrokeRef={liveStrokeRef} width={puzzle.width} height={puzzle.height} />
         )}
       </div>
     </div>

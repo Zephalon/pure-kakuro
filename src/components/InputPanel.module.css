@@ -43,6 +43,21 @@
   font: 600 0.8125rem / 1 var(--font-body);
 }
 
+/*
+ * A note the selected cells carry: its key takes the light of the selected
+ * cell and writes the digit in ink. It stays quieter than the switch beside
+ * it, which is the only key in full ink.
+ */
+.digits[data-notes] .digit[aria-pressed="true"] {
+  --button-bg: var(--glow);
+  --button-ink: var(--sumi-1);
+}
+
+.digits[data-notes] .digit[aria-pressed="true"] span {
+  color: inherit;
+  font-weight: 700;
+}
+
 /* Beside the sheet the dock is narrow and tall: the digits stand as a 3 × 3 block. */
 @container dock (max-width: 17rem) {
   .tools {

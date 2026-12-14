@@ -44,13 +44,3 @@ export function score(value: number, counts: AidCounts, solutionPrinted = false)
   const share = solutionPrinted ? 0 : (PETALS_PER_PUZZLE - petals) / PETALS_PER_PUZZLE;
   return { aids: total(() => 1), petals, share, points: Math.round(value * share) };
 }
-
-/**
- * How many of a twig's buds open for a share of the worth: all of them only if
- * nothing was lost, none once nothing is left, and at least one in between.
- */
-export function bloomCount(share: number, buds: number): number {
-  if (share >= 1) return buds;
-  if (share <= 0) return 0;
-  return Math.min(buds - 1, Math.max(1, Math.round(share * buds)));
-}

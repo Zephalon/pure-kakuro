@@ -1,8 +1,8 @@
 "use client";
 
 import { useRef, type CSSProperties, type Dispatch } from "react";
-import { DIGITS } from "@/engine/combinations";
-import type { GameAction, GameState } from "@/game/state";
+import { DIGITS, digitBit } from "@/engine/combinations";
+import { sharedNotes, type GameAction, type GameState } from "@/game/state";
 import { useI18n } from "@/i18n/I18nProvider";
 import controls from "./controls.module.css";
 import { buzz, LONG_PRESS_MS } from "./gestures";
@@ -12,11 +12,13 @@ import styles from "./InputPanel.module.css";
 interface DigitKeyProps {
   digit: number;
   disabled: boolean;
-  /** `asNote` is true for a long press, which notes the digit whatever the mode. */
-  onEnter: (asNote?: boolean) => void;
+  /** In note mode: whether the selected cells carry this note. Left out, the key is no toggle. */
+  marked?: boolean;
+  /** `switchMode` is true for a long press, which switches between digits and notes first. */
+  onEnter: (switchMode?: boolean) => void;
 }
 
-function DigitKey({ digit, disabled, onEnter }: DigitKeyProps) {
+function DigitKey({ digit, disabled, marked, onEnter }: DigitKeyProps) {
   const timer = useRef<number | undefined>(undefined);
   const longPressed = useRef(false);
   const cancel = () => window.clearTimeout(timer.current);
@@ -26,6 +28,7 @@ function DigitKey({ digit, disabled, onEnter }: DigitKeyProps) {
       type="button"
       className={`${controls.button} ${styles.digit}`}
       disabled={disabled}
+      aria-pressed={marked}
       onPointerDown={() => {
         longPressed.current = false;
         timer.current = window.setTimeout(() => {
@@ -58,6 +61,7 @@ interface Props {
 /** Tools and digit keys. Every digit is always available; the app does not rule any out. */
 export function InputPanel({ game, dispatch }: Props) {
   const { t } = useI18n();
+  const marked = game.noteMode ? sharedNotes(game) : null;
   const tools = [
     { label: t.undo, icon: "undo", action: { type: "undo" }, disabled: game.undo.length === 0 },
     { label: t.redo, icon: "redo", action: { type: "redo" }, disabled: game.redo.length === 0 },
@@ -89,7 +93,12 @@ export function InputPanel({ game, dispatch }: Props) {
             key={digit}
             digit={digit}
             disabled={game.solved}
-            onEnter={(asNote) => dispatch({ type: "digit", digit, asNote })}
+            marked={marked === null ? undefined : (marked & digitBit(digit)) !== 0}
+            onEnter={(switchMode) => {
+              // A long press changes the mode for good, and the digit goes in the new way.
+              if (switchMode) dispatch({ type: "toggleNoteMode" });
+              dispatch({ type: "digit", digit });
+            }}
           />
         ))}
       </div>

@@ -1,10 +1,16 @@
 .panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.tools {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 0.5rem;
 }
 
-.panel > button {
+.tools > button {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -15,12 +21,53 @@
   font-size: 0.8125rem;
 }
 
+.colors {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+}
+
+/* A colour is a chip of paper with a trial stroke of its pen. */
+.colors .color {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 2.75rem;
+  padding: 0;
+}
+
+.color svg {
+  width: 3rem;
+  fill: none;
+  stroke: var(--pen);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The chosen colour is marked the way a cell is selected on the sheet: in its light, with the drawn frame. */
+.colors .color[aria-checked="true"] {
+  --button-bg: var(--light);
+}
+
+.color[aria-checked="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--beni);
+  border-radius: inherit;
+}
+
+.color[aria-checked="true"] svg {
+  stroke-width: 3.4;
+}
+
 @container dock (max-width: 17rem) {
-  .panel {
+  .tools {
     grid-template-columns: 1fr;
   }
 
-  .panel > button {
+  .tools > button {
     flex-direction: row;
     height: 2.75rem;
   }

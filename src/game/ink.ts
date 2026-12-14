@@ -6,6 +6,23 @@
 /** One stroke as a flat list of points: x0, y0, x1, y1, … */
 export type Stroke = number[];
 
+/**
+ * Pen colours, each named after its token in globals.css. Red and blossom are
+ * left out on purpose: they belong to corrections and to the selection.
+ */
+export const INK_COLORS = ["ai", "moegi", "yamabuki", "fuji"] as const;
+export type InkColor = (typeof INK_COLORS)[number];
+export const DEFAULT_INK: InkColor = "ai";
+
+/** Each pen colour is the design token of the same name. */
+export const inkToken = (color: InkColor) => `var(--${color})`;
+
+/** A stroke as it lies on the board, with the colour it was drawn in. */
+export interface InkStroke {
+  color: InkColor;
+  points: Stroke;
+}
+
 export type InkTool = "pen" | "eraser";
 
 /** Points closer together than this (in cells) are merged while drawing. */
@@ -50,7 +67,7 @@ function touches(stroke: Stroke, x: number, y: number, radius: number): boolean 
 }
 
 /** Removes every stroke the eraser touches. Returns the same list if it touches none. */
-export function eraseAt(ink: Stroke[], x: number, y: number, radius: number): Stroke[] {
-  const kept = ink.filter((stroke) => !touches(stroke, x, y, radius));
+export function eraseAt(ink: InkStroke[], x: number, y: number, radius: number): InkStroke[] {
+  const kept = ink.filter((stroke) => !touches(stroke.points, x, y, radius));
   return kept.length === ink.length ? ink : kept;
 }

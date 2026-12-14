@@ -43,7 +43,7 @@ Everything lives in the browser's local storage, on this device only.
 | `pure-kakuro:settings` | Settings |
 | `pure-kakuro:ledger` | Rated puzzles: code, size, level, petals, points, date. It outlasts every new game, and it is kept while scoring is switched off. |
 
-When the shape of the game state changes, raise the save version, add a conversion from the previous one, and test it in `src/game/state.test.ts`.
+When the shape of the game state changes, add a conversion from the previous shape to `STEPS` in `src/game/storage.ts` (the save version follows from their number) and test it in `src/game/state.test.ts`.
 
 ## Scoring in short
 

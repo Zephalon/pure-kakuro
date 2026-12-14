@@ -1,0 +1,40 @@
+/* The rules are printed matter: two small tables and a few sentences. */
+.rules {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  font-size: 0.8125rem;
+}
+
+.rules p {
+  margin: 0;
+}
+
+.lead {
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.rules table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.rules :is(th, td) {
+  padding: 0.3125rem 0.5rem 0.3125rem 0;
+  border-top: 1px solid var(--sumi-5);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+}
+
+.rules thead th {
+  border-top: 0;
+  color: var(--sumi-3);
+  font-weight: 600;
+}
+
+.rules tbody th {
+  font-weight: 600;
+  white-space: nowrap;
+}
