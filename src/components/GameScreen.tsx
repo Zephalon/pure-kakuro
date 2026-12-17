@@ -205,7 +205,7 @@ export function GameScreen() {
     [sheet?.puzzle, selected], // eslint-disable-line react-hooks/exhaustive-deps -- only these two matter
   );
   const extra = useMemo(() => new Set(selected === NO_CELL ? [] : sheet?.extra), [sheet?.extra, selected]);
-  const wrong = useMemo(() => new Set(sheet?.checked ? wrongCells(sheet) : []), [sheet]);
+  const wrong = useMemo(() => new Set(sheet?.marked), [sheet?.marked]);
   const completed = useMemo(
     () => new Set(sheet && settings.markCompletedSums ? completedRuns(sheet) : []),
     [sheet, settings.markCompletedSums],

@@ -46,8 +46,10 @@ export interface GameState {
   noteMode: boolean;
   /** Combinations are shown for the selected cell only and hide again on moving on. */
   showCombinations: boolean;
-  /** Wrong entries are marked until the next change. */
+  /** The last action was a check; its result is announced until the next change. */
   checked: boolean;
+  /** Cells the last check found wrong. Each stays marked until its digit changes. */
+  marked: number[];
   /** How often the player asked for each kind of help. Undoing a move does not take a request back. */
   aids: AidCounts;
   /** The solution was printed while the puzzle was unsolved, so the sheet is worth nothing. */
@@ -104,6 +106,7 @@ export function createGame(puzzle: Puzzle, difficulty: Difficulty, code: string)
     noteMode: false,
     showCombinations: false,
     checked: false,
+    marked: [],
     aids: NO_AIDS,
     solutionPrinted: false,
     credited: null,
@@ -174,12 +177,14 @@ function apply(state: GameState, snapshots: readonly CellSnapshot[]): GameState 
     notes[snapshot.cell] = snapshot.notes;
     hints[snapshot.cell] = snapshot.hinted ?? false;
   }
+  const marked = state.marked.filter((cell) => values[cell] === state.values[cell]);
   return {
     ...state,
     values,
     notes,
     hints,
     checked: false,
+    marked: marked.length === state.marked.length ? state.marked : marked,
     solved: values.every((entered, index) => entered === state.puzzle.solution[index]),
   };
 }
@@ -359,7 +364,7 @@ export function gameReducer(state: GameState, action: GameAction, rules: GameRul
       // Only opening counts as asking for help.
       return { ...(state.showCombinations ? state : withAid(state, "combinations")), showCombinations: !state.showCombinations };
     case "check":
-      return { ...withAid(state, "check"), checked: true };
+      return { ...withAid(state, "check"), checked: true, marked: wrongCells(state) };
     case "hint": {
       const solution = state.puzzle.solution[state.selected] ?? 0;
       if (state.values[state.selected] === solution) return state;

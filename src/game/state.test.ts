@@ -118,10 +118,19 @@ describe("help on request", () => {
     expect(fittingCombinations(state, across!).map((set) => digitsOf(set).join(""))).toEqual(["24"]);
   });
 
-  it("marks wrong entries after a check until the next change", () => {
-    const checked = play(start(), digit(9), { type: "check" });
-    expect([checked.checked, checked.aids.check, wrongCells(checked)]).toEqual([true, 1, [4]]);
-    expect(play(checked, digit(1)).checked).toBe(false);
+  it("marks wrong entries after a check until they are changed", () => {
+    const checked = play(start(), digit(9), select(5), digit(9), { type: "check" });
+    expect([checked.checked, checked.aids.check, checked.marked]).toEqual([true, 1, [4, 5]]);
+    // Changing one of them ends the announcement and takes only its own mark away.
+    const corrected = play(checked, digit(8));
+    expect([corrected.checked, corrected.marked]).toEqual([false, [4]]);
+    expect(play(corrected, select(6), digit(9)).marked).toEqual([4]);
+    expect(play(corrected, select(4), { type: "erase" }).marked).toEqual([]);
+  });
+
+  it("does not mark entries that went wrong after the check", () => {
+    const state = play(start(), { type: "check" }, digit(9));
+    expect([state.marked, wrongCells(state)]).toEqual([[], [4]]);
   });
 
   it("reveals the selected cell as a hint", () => {
@@ -365,7 +374,19 @@ describe("saved games", () => {
 
   it("reads the current format", () => {
     const state = play(start(), digit(1), { type: "check" }, { type: "draw", stroke: { color: "moegi", points: [1, 1] } });
-    expect(parseSavedGame(JSON.stringify({ version: 6, state }))).toEqual(state);
+    expect(parseSavedGame(JSON.stringify({ version: 7, state }))).toEqual(state);
+  });
+
+  it("converts saves from version 6, which marked all wrong entries while a check was fresh", () => {
+    const withoutMarks = (current: GameState): Record<string, unknown> => {
+      const old: Record<string, unknown> = { ...current };
+      delete old.marked;
+      return old;
+    };
+    const checked = play(start(), digit(9), { type: "check" });
+    expect(parseSavedGame(JSON.stringify({ version: 6, state: withoutMarks(checked) }))).toEqual(checked);
+    const moved = play(checked, select(5), digit(9));
+    expect(parseSavedGame(JSON.stringify({ version: 6, state: withoutMarks(moved) }))?.marked).toEqual([]);
   });
 
   it("converts saves from version 5, whose strokes were all indigo", () => {
@@ -414,8 +435,8 @@ describe("saved games", () => {
     expect(parseSavedGame("{")).toBeNull();
     expect(parseSavedGame(JSON.stringify({ version: 99, state: start() }))).toBeNull();
     expect(parseSavedGame(JSON.stringify({ version: 0, state: start() }))).toBeNull();
-    expect(parseSavedGame(JSON.stringify({ version: 6, state: { ...start(), values: [] } }))).toBeNull();
-    expect(parseSavedGame(JSON.stringify({ version: 6, state: { ...start(), hints: [] } }))).toBeNull();
-    expect(parseSavedGame(JSON.stringify({ version: 6, state: { ...start(), aids: 2 } }))).toBeNull();
+    expect(parseSavedGame(JSON.stringify({ version: 7, state: { ...start(), values: [] } }))).toBeNull();
+    expect(parseSavedGame(JSON.stringify({ version: 7, state: { ...start(), hints: [] } }))).toBeNull();
+    expect(parseSavedGame(JSON.stringify({ version: 7, state: { ...start(), aids: 2 } }))).toBeNull();
   });
 });

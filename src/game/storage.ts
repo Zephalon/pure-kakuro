@@ -1,6 +1,6 @@
 import { NO_AIDS } from "../engine/score";
 import { DEFAULT_INK, type Stroke } from "./ink";
-import type { CellSnapshot, GameState } from "./state";
+import { wrongCells, type CellSnapshot, type GameState } from "./state";
 
 const STORAGE_KEY = "pure-kakuro:game";
 
@@ -18,7 +18,9 @@ type GameStateV3 = Omit<GameStateV4, "hints">;
 /** Version 4 counted aids as one number and knew neither a printed solution nor a rating. */
 type GameStateV4 = Omit<GameStateV5, "aids" | "solutionPrinted" | "credited"> & { aids: number };
 /** Version 5 had one pen colour, so strokes were bare lists of points. */
-type GameStateV5 = Omit<GameState, "ink"> & { ink: Stroke[] };
+type GameStateV5 = Omit<GameStateV6, "ink"> & { ink: Stroke[] };
+/** Version 6 marked every wrong entry while the check was fresh and none afterwards. */
+type GameStateV6 = Omit<GameState, "marked">;
 
 function fromV1(old: GameStateV1): GameStateV2 {
   const steps = (history: CellSnapshot[]) => history.map((snapshot) => [snapshot]);
@@ -37,13 +39,18 @@ const fromV4 = (old: GameStateV4): GameStateV5 => ({
   credited: null,
 });
 
-const fromV5 = (old: GameStateV5): GameState => ({
+const fromV5 = (old: GameStateV5): GameStateV6 => ({
   ...old,
   ink: old.ink.map((points) => ({ color: DEFAULT_INK, points })),
 });
 
+const fromV6 = (old: GameStateV6): GameState => {
+  const state = { ...old, marked: [] };
+  return old.checked ? { ...state, marked: wrongCells(state) } : state;
+};
+
 /** Each step lifts a save by one version: the first turns version 1 into 2. */
-const STEPS: ((old: never) => unknown)[] = [fromV1, fromV2, fromV3, fromV4, fromV5];
+const STEPS: ((old: never) => unknown)[] = [fromV1, fromV2, fromV3, fromV4, fromV5, fromV6];
 /** When the shape of GameState changes, add a step for the previous shape; the version follows. */
 const SAVE_VERSION = STEPS.length + 1;
 
@@ -73,6 +80,7 @@ export function parseSavedGame(raw: string | null): GameState | null {
       [state.values, state.notes, state.hints].every((perCell) => perCell.length === cellCount) &&
       cellCount > 0 &&
       Array.isArray(state.ink) &&
+      Array.isArray(state.marked) &&
       typeof state.aids === "object";
     return isIntact ? state : null;
   } catch {

@@ -211,11 +211,7 @@ button.cell:focus-visible {
   }
 }
 
-/* Printed: a digit the app filled in is set in the body face and keeps its petal. */
-.hint {
-  font: 600 0.88em / 1 var(--font-body);
-}
-
+/* A digit the app filled in looks like any other; its petal tells it apart. */
 .petal {
   position: absolute;
   top: 7%;
