@@ -66,26 +66,45 @@ export function InputPanel({ game, dispatch }: Props) {
     { label: t.undo, icon: "undo", action: { type: "undo" }, disabled: game.undo.length === 0 },
     { label: t.redo, icon: "redo", action: { type: "redo" }, disabled: game.redo.length === 0 },
     { label: t.erase, action: { type: "erase" } },
-    { label: t.notes, action: { type: "toggleNoteMode" }, pressed: game.noteMode },
-  ] satisfies { label: string; icon?: IconName; action: GameAction; disabled?: boolean; pressed?: boolean }[];
+  ] satisfies { label: string; icon?: IconName; action: GameAction; disabled?: boolean }[];
+  const modes = [
+    { label: t.digits, noteMode: false },
+    { label: t.notes, noteMode: true },
+  ];
 
   return (
     <div className={styles.panel}>
       <div className={styles.tools}>
-        {tools.map(({ label, icon, action, disabled, pressed }) => (
+        {tools.map(({ label, icon, action, disabled }) => (
           <button
             key={label}
             type="button"
             className={controls.button}
             // A key that shows a sign instead of its word still needs the word.
             {...(icon && { "aria-label": label, title: label })}
-            aria-pressed={pressed}
             disabled={game.solved || disabled}
             onClick={() => dispatch(action)}
           >
             {icon ? <Icon name={icon} /> : label}
           </button>
         ))}
+        {/* What the digit keys write is a state, not an action: both halves show, and one of them is chosen. */}
+        <div className={`${controls.switch} ${styles.mode}`} role="group" aria-label={t.inputMode}>
+          {modes.map(({ label, noteMode }) => (
+            <button
+              key={label}
+              type="button"
+              className={controls.segment}
+              aria-pressed={game.noteMode === noteMode}
+              disabled={game.solved}
+              onClick={() => {
+                if (game.noteMode !== noteMode) dispatch({ type: "toggleNoteMode" });
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
       <div className={styles.digits} role="group" aria-label={t.digits} data-notes={game.noteMode || undefined}>
         {DIGITS.map((digit) => (

@@ -21,10 +21,12 @@ interface Props {
   /** Picking a colour takes up the pen as well. */
   onColor: (color: InkColor) => void;
   onClear: () => void;
+  /** Puts the pen down. */
+  onDone: () => void;
 }
 
 /** Tools for handwritten notes. They replace the digit keys while the pen is out. */
-export function SketchPanel({ tool, color, hasInk, onTool, onColor, onClear }: Props) {
+export function SketchPanel({ tool, color, hasInk, onTool, onColor, onClear, onDone }: Props) {
   const { t } = useI18n();
   // Clearing cannot be undone, so it takes a second tap.
   const [armed, clear] = useConfirm(onClear);
@@ -32,40 +34,44 @@ export function SketchPanel({ tool, color, hasInk, onTool, onColor, onClear }: P
   return (
     <div className={styles.panel} role="group" aria-label={t.sketch}>
       <div className={styles.tools}>
-        {TOOLS.map((name) => (
-          <button key={name} type="button" className={controls.button} aria-pressed={tool === name} onClick={() => onTool(name)}>
-            <Icon name={name} />
-            {t[name]}
-          </button>
-        ))}
-        <button
-          type="button"
-          className={controls.button}
-          disabled={!hasInk}
-          onClick={clear}
-        >
+        {/* Pen and eraser exclude each other, so they are the two halves of one switch. */}
+        <div className={`${controls.switch} ${styles.tool}`} role="group" aria-label={t.sketchTool}>
+          {TOOLS.map((name) => (
+            <button key={name} type="button" className={controls.segment} aria-pressed={tool === name} onClick={() => onTool(name)}>
+              <Icon name={name} />
+              {t[name]}
+            </button>
+          ))}
+        </div>
+        <button type="button" className={`${controls.button} ${styles.clear}`} disabled={!hasInk} onClick={clear}>
           <Icon name="trash" />
           {armed ? t.clearSketchConfirm : t.clearSketch}
         </button>
       </div>
-      <div className={styles.colors} role="radiogroup" aria-label={t.penColor}>
-        {INK_COLORS.map((name) => (
-          <button
-            key={name}
-            type="button"
-            role="radio"
-            className={`${controls.button} ${styles.color}`}
-            style={{ "--pen": inkToken(name) } as CSSProperties}
-            aria-checked={color === name}
-            aria-label={t.penColors[name]}
-            title={t.penColors[name]}
-            onClick={() => onColor(name)}
-          >
-            <svg viewBox="0 0 48 18" aria-hidden="true">
-              <path d={SCRIBBLE} />
-            </svg>
-          </button>
-        ))}
+      {/* The way back to the digits lies with the tools, so nobody has to reach for the pen in the corner again. */}
+      <div className={styles.foot}>
+        <div className={styles.colors} role="radiogroup" aria-label={t.penColor}>
+          {INK_COLORS.map((name) => (
+            <button
+              key={name}
+              type="button"
+              role="radio"
+              className={`${controls.button} ${styles.color}`}
+              style={{ "--pen": inkToken(name) } as CSSProperties}
+              aria-checked={color === name}
+              aria-label={t.penColors[name]}
+              title={t.penColors[name]}
+              onClick={() => onColor(name)}
+            >
+              <svg viewBox="0 0 48 18" aria-hidden="true">
+                <path d={SCRIBBLE} />
+              </svg>
+            </button>
+          ))}
+        </div>
+        <button type="button" className={`${controls.button} ${styles.done}`} onClick={onDone}>
+          {t.sketchDone}
+        </button>
       </div>
     </div>
   );

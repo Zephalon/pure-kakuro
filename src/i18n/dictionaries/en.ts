@@ -28,6 +28,7 @@ export const en = {
   erase: "Erase",
   notes: "Notes",
   digits: "Digits",
+  inputMode: "Input mode",
 
   menu: "Menu",
   zoomIn: "Zoom in",
@@ -41,6 +42,8 @@ export const en = {
   penColors: { ai: "Indigo", moegi: "Green", yamabuki: "Yellow", fuji: "Violet" } satisfies Record<InkColor, string>,
   clearSketch: "Clear all",
   clearSketchConfirm: "Really all?",
+  sketchDone: "Done",
+  sketchTool: "Tool",
 
   help: "Help on request",
   combinations: "Combinations",

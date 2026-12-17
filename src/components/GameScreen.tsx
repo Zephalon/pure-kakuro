@@ -274,6 +274,7 @@ export function GameScreen() {
               setTool("pen");
             }}
             onClear={() => dispatch({ type: "clearInk" })}
+            onDone={() => setTool(null)}
           />
         ),
       };
@@ -435,14 +436,18 @@ export function GameScreen() {
               ) : (
                 <div className={styles.account}>{account}</div>
               )}
-              <IconButton icon="pen" label={t.sketch} aria-pressed={tool !== null} onClick={() => setTool(tool ? null : "pen")} />
             </>
           )}
         </header>
 
-        {/* The bar belongs to the twig; zooming lies on the stage, where it is done. */}
+        {/* The bar belongs to the twig; zooming and drawing lie on the stage, where they are done. */}
         {sheet && (
-          <div className={`${controls.glass} ${styles.zoom}`} data-transformed={transformed || undefined}>
+          <div className={`${controls.glass} ${styles.strip} ${styles.sketch}`}>
+            <IconButton icon="pen" label={t.sketch} aria-pressed={tool !== null} onClick={() => setTool(tool ? null : "pen")} />
+          </div>
+        )}
+        {sheet && (
+          <div className={`${controls.glass} ${styles.strip} ${styles.zoom}`} data-transformed={transformed || undefined}>
             {/* Fingers pinch; these two are for the mouse. */}
             <IconButton icon="plus" label={t.zoomIn} className={styles.mouseOnly} onClick={() => zoomBy(1)} />
             <IconButton icon="minus" label={t.zoomOut} className={styles.mouseOnly} onClick={() => zoomBy(-1)} />

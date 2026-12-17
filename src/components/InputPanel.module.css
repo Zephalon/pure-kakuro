@@ -4,11 +4,21 @@
   gap: 0.5rem;
 }
 
-/* Undo and redo are signs, so the two keys hit without looking get the width. */
+/* Undo and redo are signs, so the key and the switch hit without looking get the width. */
 .tools {
   display: grid;
-  grid-template-columns: 2.875rem 2.875rem 1fr 1fr;
+  grid-template-columns: 2.875rem 2.875rem 2fr 3fr;
   gap: 0.4375rem;
+}
+
+/* The switch stands a little apart from the three actions: it changes what the digit keys do. */
+.mode {
+  height: 2.5rem;
+  margin-left: 0.4375rem;
+}
+
+.mode > button {
+  padding-inline: 0.2rem;
 }
 
 .tools > button {
@@ -61,11 +71,18 @@
 /* Beside the sheet the dock is narrow and tall: the digits stand as a 3 × 3 block. */
 @container dock (max-width: 17rem) {
   .tools {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, 1fr);
   }
 
-  .tools > button {
+  /* The three actions share a row, and the switch lies across it, right above the digits. */
+  .tools > button,
+  .mode {
     height: 2.25rem;
+  }
+
+  .mode {
+    grid-column: 1 / -1;
+    margin-left: 0;
   }
 
   .digits {

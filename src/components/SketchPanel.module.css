@@ -4,21 +4,44 @@
   gap: 0.5rem;
 }
 
+/* The switch takes the room of two keys; clearing stands beside it. */
 .tools {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 2fr 1fr;
   gap: 0.5rem;
 }
 
-.tools > button {
+.tool,
+.clear {
+  height: 4rem;
+}
+
+.tool > button,
+.clear {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
-  height: 4rem;
   padding: 0 0.2rem;
   font-size: 0.8125rem;
+}
+
+/* Clearing is the one thing here that cannot be taken back: it lies flat on the glass and leaves the weight to the way back. */
+.clear {
+  --button-bg: transparent;
+  box-shadow: none;
+}
+
+.foot {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem;
+}
+
+.done {
+  padding-block: 0;
+  padding-inline: 1rem;
 }
 
 .colors {
@@ -63,12 +86,26 @@
 }
 
 @container dock (max-width: 17rem) {
+  /* Beside the sheet there is height to spare: the way back gets a row of its own. */
+  .foot {
+    grid-template-columns: 1fr;
+  }
+
+  .done {
+    height: 2.75rem;
+  }
+
   .tools {
     grid-template-columns: 1fr;
   }
 
-  .tools > button {
-    flex-direction: row;
+  .tool,
+  .clear {
     height: 2.75rem;
+  }
+
+  .tool > button,
+  .clear {
+    flex-direction: row;
   }
 }

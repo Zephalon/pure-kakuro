@@ -14,6 +14,8 @@
    */
   --dock-below: 10.75rem;
   --dock-beside: 0rem;
+  /* The strips of stage tools are one key high. On upright screens the sheet starts below them; on wide ones the pen stands above the dock. */
+  --strip-room: calc(var(--gap) + 2.5rem);
   position: fixed;
   inset: 0;
   isolation: isolate;
@@ -27,6 +29,7 @@
   .screen {
     --dock-below: 0rem;
     --dock-beside: 15.5rem;
+    --strip-room: 0rem;
   }
 }
 
@@ -44,7 +47,7 @@
   inset: 0;
   display: grid;
   place-items: center;
-  padding: calc(var(--bar-height) + env(safe-area-inset-top) + 0.25rem) calc(var(--edge) + var(--dock-beside))
+  padding: calc(var(--bar-height) + env(safe-area-inset-top) + var(--strip-room) + 0.25rem) calc(var(--edge) + var(--dock-beside))
     calc(max(var(--dock-below), var(--edge)) + env(safe-area-inset-bottom)) var(--edge);
   container-type: size;
   /* Being a size container does not make a stacking context; without one the layers would rise above bar and dock. */
@@ -163,17 +166,25 @@ button.account {
   background: var(--shu);
 }
 
-/* Zooming floats on the stage in the corner under the menu: a small strip of the same glass. */
-.zoom {
+/* Tools for the stage float in its upper corners: small strips of the same glass. */
+.strip {
   position: absolute;
   top: calc(var(--bar-height) + env(safe-area-inset-top) + var(--gap));
-  left: var(--gap);
   display: flex;
   flex-direction: column;
   border-radius: var(--radius-control);
   box-shadow:
     inset 0 1px 0 var(--glass-edge),
     -2px 3px 7px var(--shade);
+}
+
+/* Zooming lies under the menu, the pen across from it. */
+.zoom {
+  left: var(--gap);
+}
+
+.sketch {
+  right: var(--gap);
 }
 
 @media (pointer: coarse) {

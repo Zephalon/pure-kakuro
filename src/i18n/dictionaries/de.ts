@@ -23,6 +23,7 @@ export const de: Dictionary = {
   erase: "Löschen",
   notes: "Notizen",
   digits: "Ziffern",
+  inputMode: "Eingabeart",
 
   menu: "Menü",
   zoomIn: "Vergrößern",
@@ -36,6 +37,8 @@ export const de: Dictionary = {
   penColors: { ai: "Indigo", moegi: "Grün", yamabuki: "Gelb", fuji: "Violett" },
   clearSketch: "Alles löschen",
   clearSketchConfirm: "Wirklich alles?",
+  sketchDone: "Fertig",
+  sketchTool: "Werkzeug",
 
   help: "Hilfe auf Anfrage",
   combinations: "Kombinationen",

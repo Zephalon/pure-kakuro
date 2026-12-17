@@ -120,6 +120,38 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A switch between states that exclude each other: one chip of paper, and the chosen half lies in ink. */
+.switch {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-control);
+  background: var(--washi);
+  box-shadow: var(--shadow-key);
+}
+
+.segment {
+  flex: 1;
+  padding: 0.45rem 0.5rem;
+  border: 0;
+  border-radius: calc(var(--radius-control) - 3px);
+  background: transparent;
+  color: var(--sumi-1);
+  font: 600 0.8125rem / 1 var(--font-body);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.segment[aria-pressed="true"] {
+  background: var(--sumi-1);
+  color: var(--washi);
+}
+
+.segment:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .button {
     transition: none;
