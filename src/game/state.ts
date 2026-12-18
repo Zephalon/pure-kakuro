@@ -68,8 +68,8 @@ export interface GameState {
 /** Value of `selected` when no cell is selected. */
 export const NO_CELL = -1;
 
-/** How close (in cells) the eraser has to come to a stroke to remove it. The ring on the board shows this size. */
-export const ERASER_RADIUS = 0.3;
+/** Radius of the eraser, in cells. It rubs out what lies within; the ring on the board shows this size. */
+export const ERASER_RADIUS = 0.2;
 
 export type GameAction =
   | { type: "select"; cell: number }

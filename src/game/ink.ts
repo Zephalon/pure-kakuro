@@ -49,25 +49,93 @@ export function strokePath(stroke: Stroke): string {
   return stroke.length === 2 ? `${path}L${stroke[0]} ${stroke[1]}` : path;
 }
 
-function distanceToSegment(x: number, y: number, ax: number, ay: number, bx: number, by: number): number {
+/** A part of a segment as the share of its length where it starts and ends, both from 0 to 1. */
+type Span = [from: number, to: number];
+
+const WHOLE: Span = [0, 1];
+
+/** The parts of the segment from a to b that lie outside the circle around c. */
+function outside(ax: number, ay: number, bx: number, by: number, cx: number, cy: number, radius: number): Span[] {
   const dx = bx - ax;
   const dy = by - ay;
-  const lengthSquared = dx * dx + dy * dy;
-  const along = lengthSquared === 0 ? 0 : Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / lengthSquared));
-  return Math.hypot(x - ax - along * dx, y - ay - along * dy);
+  const fx = ax - cx;
+  const fy = ay - cy;
+  const a = dx * dx + dy * dy;
+  const c = fx * fx + fy * fy - radius * radius;
+  // A segment without length is a dot: it is either inside or not.
+  if (a === 0) return c <= 0 ? [] : [WHOLE];
+  const b = 2 * (fx * dx + fy * dy);
+  const discriminant = b * b - 4 * a * c;
+  if (discriminant <= 0) return [WHOLE];
+  // The line enters the circle at `enter` and leaves it at `leave`, measured along the segment.
+  const root = Math.sqrt(discriminant);
+  const enter = (-b - root) / (2 * a);
+  const leave = (-b + root) / (2 * a);
+  const spans: Span[] = [];
+  if (enter > 0) spans.push([0, Math.min(1, enter)]);
+  if (leave < 1) spans.push([Math.max(0, leave), 1]);
+  return spans;
 }
 
-function touches(stroke: Stroke, x: number, y: number, radius: number): boolean {
-  for (let index = 0; index + 1 < stroke.length; index += 2) {
-    const ax = stroke[index]!;
-    const ay = stroke[index + 1]!;
-    if (distanceToSegment(x, y, ax, ay, stroke[index + 2] ?? ax, stroke[index + 3] ?? ay) <= radius) return true;
+/**
+ * Rubs a circle out of a stroke: what lies inside goes, the rest stays, split
+ * where the eraser crossed it. Returns null if the eraser does not touch it.
+ */
+export function rubOut(stroke: Stroke, x: number, y: number, radius: number): Stroke[] | null {
+  const count = stroke.length / 2;
+  const pointAt = (index: number) => [stroke[index * 2]!, stroke[index * 2 + 1]!] as const;
+  if (count === 1) {
+    const [px, py] = pointAt(0);
+    return Math.hypot(px - x, py - y) <= radius ? [] : null;
   }
-  return false;
+
+  const pieces: Stroke[] = [];
+  let piece: Stroke = [];
+  let touched = false;
+  const close = () => {
+    if (piece.length >= 4) pieces.push(piece);
+    piece = [];
+  };
+
+  for (let index = 0; index + 1 < count; index++) {
+    const [ax, ay] = pointAt(index);
+    const [bx, by] = pointAt(index + 1);
+    const spans = outside(ax, ay, bx, by, x, y, radius);
+    const isWhole = spans.length === 1 && spans[0]![0] === 0 && spans[0]![1] === 1;
+    if (!isWhole) touched = true;
+    for (const [from, to] of spans) {
+      // A span that starts inside the segment starts a new piece; one that starts at its beginning goes on from there.
+      if (from > 0) close();
+      if (piece.length === 0) piece.push(round(ax + from * (bx - ax)), round(ay + from * (by - ay)));
+      piece.push(round(ax + to * (bx - ax)), round(ay + to * (by - ay)));
+      if (to < 1) close();
+    }
+    if (spans.length === 0) close();
+  }
+  close();
+  return touched ? pieces : null;
 }
 
-/** Removes every stroke the eraser touches. Returns the same list if it touches none. */
+/**
+ * Rubs the eraser over the ink at one place. Strokes it crosses lose only the
+ * part under it. Returns the same list if it touches nothing.
+ */
 export function eraseAt(ink: InkStroke[], x: number, y: number, radius: number): InkStroke[] {
-  const kept = ink.filter((stroke) => !touches(stroke.points, x, y, radius));
-  return kept.length === ink.length ? ink : kept;
+  let changed = false;
+  const kept = ink.flatMap((stroke) => {
+    const pieces = rubOut(stroke.points, x, y, radius);
+    if (!pieces) return [stroke];
+    changed = true;
+    return pieces.map((points) => ({ color: stroke.color, points }));
+  });
+  return changed ? kept : ink;
+}
+
+/** Positions from one place of the eraser to the next, close enough that a quick swipe leaves no gaps. */
+export function eraserPath(fromX: number, fromY: number, toX: number, toY: number, radius: number): [number, number][] {
+  const steps = Math.max(1, Math.ceil(Math.hypot(toX - fromX, toY - fromY) / (radius / 2)));
+  return Array.from({ length: steps }, (_, index) => {
+    const share = (index + 1) / steps;
+    return [fromX + share * (toX - fromX), fromY + share * (toY - fromY)];
+  });
 }

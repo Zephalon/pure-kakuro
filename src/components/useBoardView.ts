@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type RefObject, type UIEvent } from "react";
-import { addPoint, strokePath, type InkTool, type Stroke } from "@/game/ink";
+import { addPoint, eraserPath, strokePath, type InkTool, type Stroke } from "@/game/ink";
+import { ERASER_RADIUS } from "@/game/state";
 import { buzz, LONG_PRESS_MS } from "./gestures";
 
 /** Where the board sits relative to its fitted place, and how much it is enlarged. */
@@ -36,7 +37,8 @@ type Gesture =
   /** Dragging across cells adds them to the selection. */
   | { kind: "select"; from: number }
   | { kind: "draw"; stroke: Stroke }
-  | { kind: "erase" }
+  /** Where the eraser was last, so that the way to the next place is rubbed out too. */
+  | { kind: "erase"; x: number; y: number }
   | { kind: "pinch"; distance: number; x: number; y: number; view: View }
   /** Over, but fingers are still down; nothing more happens until they lift. */
   | { kind: "spent" };
@@ -326,20 +328,30 @@ export function useBoardView(options: Options) {
     return [((event.clientX - box.left) / box.width) * cols, ((event.clientY - box.top) / box.height) * rows];
   };
 
-  /** Puts the eraser's ring under the pointer, or takes it away. A mouse shows it while hovering, a finger while it rubs. */
-  const showEraser = (event: PointerEvent | null, down = false) => {
+  /**
+   * Puts the eraser's ring under the pointer. A mouse shows it while hovering;
+   * under a finger it cannot be seen, so after lifting it stays a moment and fades.
+   */
+  const showEraser = (event: PointerEvent, state: "hover" | "down" | "fade") => {
     const ring = eraserRef.current;
-    if (!ring) return;
-    if (!event || !frameRef.current) return ring.removeAttribute("data-on");
+    if (!ring || !frameRef.current) return;
     const [x, y] = inCells(event);
     ring.setAttribute("cx", String(x));
     ring.setAttribute("cy", String(y));
-    ring.dataset.on = down ? "down" : "hover";
+    ring.dataset.on = state;
+  };
+  const hideEraser = () => eraserRef.current?.removeAttribute("data-on");
+
+  /** Rubs out from where the eraser was to where it is now. */
+  const rubTo = (from: { x: number; y: number }, event: PointerEvent) => {
+    const [x, y] = inCells(event);
+    for (const [px, py] of eraserPath(from.x, from.y, x, y, ERASER_RADIUS)) onErase(px, py);
+    return { x, y };
   };
 
   // Whoever puts the eraser down takes its ring along.
   useEffect(() => {
-    if (tool !== "eraser") eraserRef.current?.removeAttribute("data-on");
+    if (tool !== "eraser") hideEraser();
   }, [tool]);
 
   const drawTo = (stroke: Stroke, event: PointerEvent) => {
@@ -393,9 +405,10 @@ export function useBoardView(options: Options) {
           finish({ kind: "draw", stroke });
           drawTo(stroke, event);
         } else {
-          finish({ kind: "erase" });
-          showEraser(event, true);
-          onErase(...inCells(event));
+          const [x, y] = inCells(event);
+          finish({ kind: "erase", x, y });
+          showEraser(event, "down");
+          onErase(x, y);
         }
         return;
       }
@@ -423,7 +436,9 @@ export function useBoardView(options: Options) {
 
     onPointerMove(event: PointerEvent) {
       const pointer = pointers.current.get(event.pointerId);
-      if (tool === "eraser" && (pointer || event.pointerType === "mouse")) showEraser(event, gesture.current.kind === "erase");
+      if (tool === "eraser" && (pointer || event.pointerType === "mouse")) {
+        showEraser(event, gesture.current.kind === "erase" ? "down" : "hover");
+      }
       if (!pointer) return;
       const previous = { ...pointer };
       pointer.x = event.clientX;
@@ -461,15 +476,16 @@ export function useBoardView(options: Options) {
           drawTo(current.stroke, event);
           break;
         case "erase":
-          onErase(...inCells(event));
+          gesture.current = { kind: "erase", ...rubTo(current, event) };
           break;
       }
     },
 
     onPointerUp(event: PointerEvent) {
       pointers.current.delete(event.pointerId);
-      // A lifted finger is gone; a mouse stays where it is and keeps its ring.
-      if (tool === "eraser") showEraser(event.pointerType === "mouse" && event.type === "pointerup" ? event : null);
+      // A mouse stays where it is and keeps its ring; a lifted finger leaves it behind to fade.
+      if (tool === "eraser" && event.type === "pointerup") showEraser(event, event.pointerType === "mouse" ? "hover" : "fade");
+      else if (tool === "eraser") hideEraser();
       const [rest] = [...pointers.current.values()];
       const wasMoving = gesture.current.kind === "pinch" || gesture.current.kind === "pan";
       // After zooming, the finger that stays down goes on moving the board; a third finger leaving resumes the pinch.
@@ -484,8 +500,8 @@ export function useBoardView(options: Options) {
       finish(next, event.type === "pointerup");
     },
 
-    onPointerLeave() {
-      showEraser(null);
+    onPointerLeave(event: PointerEvent) {
+      if (event.pointerType === "mouse") hideEraser();
     },
 
     // After a drag or a stroke the browser still reports a click; only a real tap may act.

@@ -20,7 +20,7 @@ import {
   type GameRules,
   type GameState,
 } from "./state";
-import { addPoint, strokePath, type InkStroke, type Stroke } from "./ink";
+import { addPoint, eraserPath, rubOut, strokePath, type InkStroke, type Stroke } from "./ink";
 import { parseSavedGame } from "./storage";
 
 // Cells 4, 5, 7, 8 are white; sums: across 4 and 6, down 3 and 7.
@@ -362,10 +362,34 @@ describe("handwritten notes", () => {
     expect(play(state, { type: "draw", stroke: ink("ai") })).toBe(state);
   });
 
-  it("erases the strokes the eraser touches", () => {
-    expect(play(drawn(), { type: "eraseInk", x: 1.25, y: 1.3 }).ink).toEqual([ink("fuji", 2, 2)]);
+  it("rubs out only what lies under the eraser, and keeps the colour of what is left", () => {
+    // The stroke runs from (1, 1) to (3, 1); the eraser takes 0.2 on either side of x = 2.
+    const state = play(start(), { type: "draw", stroke: ink("moegi", 1, 1, 3, 1) }, { type: "eraseInk", x: 2, y: 1 });
+    expect(state.ink).toEqual([ink("moegi", 1, 1, 1.8, 1), ink("moegi", 2.2, 1, 3, 1)]);
+  });
+
+  it("removes a dot or a short stroke that lies under it completely", () => {
+    expect(play(drawn(), { type: "eraseInk", x: 2, y: 2 }).ink).toEqual([ink("ai", 1, 1, 1.5, 1.5)]);
+    expect(play(start(), { type: "draw", stroke: ink("ai", 1, 1, 1.1, 1.1) }, { type: "eraseInk", x: 1.05, y: 1.05 }).ink).toEqual([]);
+  });
+
+  it("leaves everything as it is where it touches nothing", () => {
     const state = drawn();
     expect(play(state, { type: "eraseInk", x: 0, y: 2.5 })).toBe(state);
+  });
+
+  it("cuts strokes with several points at the edge of its circle", () => {
+    // An L from (0, 0) over (2, 0) to (2, 2), rubbed at its corner.
+    expect(rubOut([0, 0, 2, 0, 2, 2], 2, 0, 0.5)).toEqual([
+      [0, 0, 1.5, 0],
+      [2, 0.5, 2, 2],
+    ]);
+    expect(rubOut([0, 0, 2, 0], 1, 1, 0.5)).toBeNull();
+  });
+
+  it("follows a quick swipe in steps of half its radius", () => {
+    expect(eraserPath(0, 0, 1, 0, 0.2)).toHaveLength(10);
+    expect(eraserPath(0, 0, 0, 0, 0.2)).toEqual([[0, 0]]);
   });
 
   it("clears everything", () => {
