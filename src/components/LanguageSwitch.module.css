@@ -1,8 +1,3 @@
-.switch {
-  composes: switch from "./controls.module.css";
-}
-
-.option {
-  composes: segment from "./controls.module.css";
+.switch > button {
   min-width: 2.5rem;
 }

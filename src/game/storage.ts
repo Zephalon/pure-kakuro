@@ -20,7 +20,9 @@ type GameStateV4 = Omit<GameStateV5, "aids" | "solutionPrinted" | "credited"> & 
 /** Version 5 had one pen colour, so strokes were bare lists of points. */
 type GameStateV5 = Omit<GameStateV6, "ink"> & { ink: Stroke[] };
 /** Version 6 marked every wrong entry while the check was fresh and none afterwards. */
-type GameStateV6 = Omit<GameState, "marked">;
+type GameStateV6 = Omit<GameStateV7, "marked">;
+/** Version 7 had no advanced options, so every sheet could be rated. */
+type GameStateV7 = Omit<GameState, "unrated">;
 
 function fromV1(old: GameStateV1): GameStateV2 {
   const steps = (history: CellSnapshot[]) => history.map((snapshot) => [snapshot]);
@@ -44,13 +46,15 @@ const fromV5 = (old: GameStateV5): GameStateV6 => ({
   ink: old.ink.map((points) => ({ color: DEFAULT_INK, points })),
 });
 
-const fromV6 = (old: GameStateV6): GameState => {
+const fromV6 = (old: GameStateV6): GameStateV7 => {
   const state = { ...old, marked: [] };
   return old.checked ? { ...state, marked: wrongCells(state) } : state;
 };
 
+const fromV7 = (old: GameStateV7): GameState => ({ ...old, unrated: false });
+
 /** Each step lifts a save by one version: the first turns version 1 into 2. */
-const STEPS: ((old: never) => unknown)[] = [fromV1, fromV2, fromV3, fromV4, fromV5, fromV6];
+const STEPS: ((old: never) => unknown)[] = [fromV1, fromV2, fromV3, fromV4, fromV5, fromV6, fromV7];
 /** When the shape of GameState changes, add a step for the previous shape; the version follows. */
 const SAVE_VERSION = STEPS.length + 1;
 

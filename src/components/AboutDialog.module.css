@@ -1,0 +1,37 @@
+.lead {
+  margin: 0;
+  font-size: 0.9375rem;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* Two lines of an imprint, ruled off like the entries of the menu. */
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.facts > * {
+  margin: 0;
+  padding: 0.625rem 0;
+  border-top: 1px solid var(--sumi-5);
+}
+
+.facts dt {
+  padding-right: 1rem;
+  color: var(--sumi-3);
+}
+
+.facts dd {
+  min-width: 0;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.facts a {
+  padding: 0;
+  line-height: inherit;
+}

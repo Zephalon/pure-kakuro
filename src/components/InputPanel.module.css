@@ -43,14 +43,22 @@
   font: 700 1.4375rem / 1 var(--font-display);
 }
 
-/* Note mode: every key shows its digit small, at its fixed place in the note grid. */
-.digits[data-notes] .digit span {
+.digit span {
   position: absolute;
-  top: calc(var(--cy) * 29% + 21%);
-  left: calc(var(--cx) * 30% + 20%);
-  transform: translate(-50%, -50%);
+  inset: 0;
+  display: grid;
+  place-items: center;
+  transition:
+    transform 0.32s cubic-bezier(0.3, 1.3, 0.4, 1),
+    color 0.2s;
+  /* The keys answer one after the other, in reading order. */
+  transition-delay: calc((var(--cx) + var(--cy) * 3) * 12ms);
+}
+
+/* Note mode: every digit shrinks to its fixed place in the note grid, and grows back for digits. */
+.digits[data-notes] .digit span {
   color: var(--sumi-3);
-  font: 600 0.8125rem / 1 var(--font-body);
+  transform: translate(calc((var(--cx) - 1) * 30%), calc((var(--cy) - 1) * 29%)) scale(0.58);
 }
 
 /*
@@ -65,7 +73,12 @@
 
 .digits[data-notes] .digit[aria-pressed="true"] span {
   color: inherit;
-  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .digit span {
+    transition: none;
+  }
 }
 
 /* Beside the sheet the dock is narrow and tall: the digits stand as a 3 × 3 block. */

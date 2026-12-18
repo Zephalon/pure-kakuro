@@ -10,14 +10,95 @@
   color: var(--sumi-1);
 }
 
-.dialog[open] {
-  animation: appear 0.25s ease-out;
+/*
+ * A dialog is a sheet that is laid down: it tips in from above, lands with a
+ * little give, and what is written on it follows line by line. Put away, it
+ * sinks back into the water. Both ways are transitions, so a dialog that is
+ * closed half-way simply turns round. The closed look is where it leaves to;
+ * @starting-style is where it comes from.
+ */
+.dialog {
+  --lay: 0.42s cubic-bezier(0.2, 1.2, 0.3, 1);
+  --leave: 0.2s ease-in;
+  opacity: 0;
+  filter: blur(5px);
+  transform: translateY(1.25rem) scale(0.95);
+  transition:
+    opacity var(--leave),
+    filter var(--leave),
+    transform var(--leave),
+    overlay var(--leave) allow-discrete,
+    display var(--leave) allow-discrete;
 }
 
-@keyframes appear {
-  from {
-    translate: 0 0.75rem;
+.dialog[open] {
+  opacity: 1;
+  filter: none;
+  transform: none;
+  transition:
+    opacity 0.24s ease-out,
+    filter 0.3s ease-out,
+    transform var(--lay),
+    overlay var(--lay) allow-discrete,
+    display var(--lay) allow-discrete;
+}
+
+@starting-style {
+  .dialog[open] {
     opacity: 0;
+    filter: blur(8px);
+    transform: perspective(50rem) translateY(-2.25rem) rotateX(16deg) scale(0.94);
+  }
+}
+
+/* The lines of a sheet arrive one after the other, the title first. */
+.dialog[open] > *,
+.dialog[open] > .form > *,
+.dialog[open] > nav > * {
+  animation: write 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation-delay: calc(var(--line, 0) * 45ms + 60ms);
+}
+
+.dialog[open] > .form,
+.dialog[open] > nav {
+  animation: none;
+}
+
+.dialog :is(.form, nav) > :nth-child(1) {
+  --line: 1;
+}
+
+.dialog :is(.form, nav) > :nth-child(2) {
+  --line: 2;
+}
+
+.dialog :is(.form, nav) > :nth-child(3) {
+  --line: 3;
+}
+
+.dialog :is(.form, nav) > :nth-child(4) {
+  --line: 4;
+}
+
+.dialog :is(.form, nav) > :nth-child(5) {
+  --line: 5;
+}
+
+.dialog :is(.form, nav) > :nth-child(n + 6) {
+  --line: 6;
+}
+
+@keyframes write {
+  from {
+    translate: 0 0.625rem;
+    opacity: 0;
+  }
+}
+
+/* Room for two columns, once the screen has it. */
+@media (min-width: 46rem) {
+  .wide {
+    width: min(100% - 1.75rem, 44rem);
   }
 }
 
@@ -26,6 +107,8 @@
  * frame on the side it closes with, as tall as the screen.
  */
 .drawer {
+  --lay: 0.38s cubic-bezier(0.2, 0.9, 0.2, 1);
+  --leave: 0.24s cubic-bezier(0.5, 0, 0.8, 0.4);
   inset: 0 auto 0 0;
   width: min(100% - 3rem, 19rem);
   height: 100dvh;
@@ -35,34 +118,76 @@
   border-right: 4px solid var(--sumi-2);
   border-radius: 0;
   box-shadow: 20px 0 44px var(--shade-deep);
+  /* A door keeps its face: it only slides, and stays sharp doing so. */
+  opacity: 1;
+  filter: none;
+  transform: translateX(-104%);
 }
 
 /* Only an open dialog may be laid out, or it would show while closed. */
 .drawer[open] {
   display: flex;
   flex-direction: column;
-  animation: slide-in 0.34s cubic-bezier(0.3, 0.7, 0.2, 1);
 }
 
-@keyframes slide-in {
-  from {
+@starting-style {
+  .drawer[open] {
+    opacity: 1;
+    filter: none;
     transform: translateX(-104%);
+  }
+}
+
+/* The lines on the door come in from the side it opened from. */
+.drawer[open] > nav > * {
+  animation-name: slide;
+}
+
+@keyframes slide {
+  from {
+    translate: -1.25rem 0;
+    opacity: 0;
   }
 }
 
 /* Behind a dialog the screen falls into shadow, deeper behind the door. */
 .dialog::backdrop {
+  --shadow: 0.45;
   background: var(--veil);
-  opacity: 0.45;
+  opacity: 0;
+  transition:
+    opacity 0.24s ease-in,
+    overlay 0.24s allow-discrete,
+    display 0.24s allow-discrete;
+}
+
+.dialog[open]::backdrop {
+  opacity: var(--shadow);
+  transition-duration: 0.36s;
+  transition-timing-function: ease-out;
+}
+
+@starting-style {
+  .dialog[open]::backdrop {
+    opacity: 0;
+  }
 }
 
 .drawer::backdrop {
-  opacity: 0.7;
+  --shadow: 0.7;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .dialog,
+  .dialog[open],
+  .dialog::backdrop,
+  .dialog[open]::backdrop {
+    transition: none;
+  }
+
+  .dialog[open] *,
   .dialog[open] {
-    animation: none;
+    animation: none !important;
   }
 }
 
@@ -72,6 +197,14 @@
   gap: 0.5625rem;
   margin: 0 0 1rem;
   font: 700 1.3125rem / 1.2 var(--font-display);
+}
+
+/* Seal and name as a lockup: the head of the sheet that says what all this is. */
+.hero {
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0.75rem 0 1.25rem;
+  font-size: 2rem;
 }
 
 /* Shared layout for the forms inside dialogs. */

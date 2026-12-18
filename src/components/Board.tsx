@@ -4,6 +4,7 @@ import { memo, type AnimationEvent, type CSSProperties, type MouseEvent, type Re
 import { DIGITS, digitBit } from "@/engine/combinations";
 import type { BlockCell, Puzzle } from "@/engine/types";
 import { inkToken, strokePath, type InkColor, type InkStroke } from "@/game/ink";
+import { ERASER_RADIUS } from "@/game/state";
 import styles from "./Board.module.css";
 import { Petal } from "./Petal";
 
@@ -29,6 +30,10 @@ interface Props {
   wrong?: ReadonlySet<number>;
   /** Runs whose sums step back because they are filled in correctly. */
   completedRuns?: ReadonlySet<number>;
+  /** Runs that are full but do not add up to their sum: the sum gets a red stroke. */
+  wrongSums?: ReadonlySet<number>;
+  /** Per cell, the digits its row and column already hold: pencil marks for these are struck through. */
+  taken?: readonly number[];
   /** Cells that just got their digit: only these animate. */
   fresh?: ReadonlySet<number>;
   /** Cells that just lost their digit. */
@@ -52,11 +57,13 @@ interface Props {
   plateRef?: Ref<HTMLDivElement>;
   /** Path of the stroke being drawn; it is updated directly, without rendering. */
   liveStrokeRef?: Ref<SVGPathElement>;
+  /** Ring that shows how much the eraser takes; it is moved directly, like the live stroke. */
+  eraserRef?: Ref<SVGCircleElement>;
 }
 
 const classes = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(" ");
 
-interface InkLayerProps extends Pick<Props, "ink" | "inkColor" | "liveStrokeRef"> {
+interface InkLayerProps extends Pick<Props, "ink" | "inkColor" | "liveStrokeRef" | "eraserRef"> {
   width: number;
   height: number;
 }
@@ -64,13 +71,14 @@ interface InkLayerProps extends Pick<Props, "ink" | "inkColor" | "liveStrokeRef"
 const penStyle = (color: InkColor | undefined) => (color ? { stroke: inkToken(color) } : undefined);
 
 /** Memoised, because the strokes rarely change while the board renders every second. */
-const InkLayer = memo(function InkLayer({ ink, inkColor, liveStrokeRef, width, height }: InkLayerProps) {
+const InkLayer = memo(function InkLayer({ ink, inkColor, liveStrokeRef, eraserRef, width, height }: InkLayerProps) {
   return (
     <svg className={styles.ink} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true">
       {ink?.map((stroke, index) => (
         <path key={index} d={strokePath(stroke.points)} style={penStyle(stroke.color)} />
       ))}
       {liveStrokeRef && <path ref={liveStrokeRef} style={penStyle(inkColor)} />}
+      {eraserRef && <circle ref={eraserRef} className={styles.eraser} r={ERASER_RADIUS} />}
     </svg>
   );
 });
@@ -82,7 +90,8 @@ const settle = (event: AnimationEvent<HTMLDivElement>) => {
 
 export function Board(props: Props) {
   const { puzzle, label, values, notes, hints, ink, inkColor, selected = -1, extra, highlighted, wrong, completedRuns } = props;
-  const { fresh, gone, checked, fullButWrong, solved, onSelect, onSelectRun, cellLabel, frameRef, plateRef, liveStrokeRef } = props;
+  const { wrongSums, taken, fresh, gone, checked, fullButWrong, solved, onSelect, onSelectRun, cellLabel } = props;
+  const { frameRef, plateRef, liveStrokeRef, eraserRef } = props;
   const WhiteCell = onSelect ? "button" : "div";
   // Exactly one cell is reachable with Tab: the selected one, or the first if none is selected.
   const tabStop = puzzle.cells[selected] ? selected : puzzle.cells.findIndex((cell) => cell.kind === "white");
@@ -99,7 +108,9 @@ export function Board(props: Props) {
 
   const sum = (runId: number | undefined, className: string | undefined) =>
     runId !== undefined && (
-      <span className={classes(className, completedRuns?.has(runId) && styles.completed)}>{puzzle.runs[runId]?.sum}</span>
+      <span className={classes(className, completedRuns?.has(runId) && styles.completed, wrongSums?.has(runId) && styles.mismatch)}>
+        {puzzle.runs[runId]?.sum}
+      </span>
     );
 
   return (
@@ -180,7 +191,9 @@ export function Board(props: Props) {
                     {marks !== 0 && (
                       <span className={styles.notes} aria-hidden="true">
                         {DIGITS.map((digit) => (
-                          <span key={digit}>{marks & digitBit(digit) ? digit : ""}</span>
+                          <span key={digit} className={(taken?.[index] ?? 0) & digitBit(digit) ? styles.taken : undefined}>
+                            {marks & digitBit(digit) ? digit : ""}
+                          </span>
                         ))}
                       </span>
                     )}
@@ -191,7 +204,14 @@ export function Board(props: Props) {
           })}
         </div>
         {(ink || liveStrokeRef) && (
-          <InkLayer ink={ink} inkColor={inkColor} liveStrokeRef={liveStrokeRef} width={puzzle.width} height={puzzle.height} />
+          <InkLayer
+            ink={ink}
+            inkColor={inkColor}
+            liveStrokeRef={liveStrokeRef}
+            eraserRef={eraserRef}
+            width={puzzle.width}
+            height={puzzle.height}
+          />
         )}
       </div>
     </div>

@@ -78,7 +78,6 @@ export const en = {
   petalPrice: (petals: number) => `costs ${petals} ${petals === 1 ? "petal" : "petals"}`,
   tally: "Tally",
   worthNotice: (count: number) => `This puzzle is worth ${points(count)}.`,
-  ratedCodeNotice: "This code is already rated. You play without points.",
   printWorthNotice: "With its solution printed this puzzle is worth 0 points.",
   solvedPuzzles: "Solved",
   solvedUnaided: "Without help",
@@ -93,7 +92,8 @@ export const en = {
   ruleWorth: "Worth = (width − 1) × (height − 1) × level.",
   rulePetals: (petals: number, percent: number) =>
     `Every aid costs petals, ${petals} at most. Each one takes ${percent}% of the worth.`,
-  ruleOnce: "Every code is rated once. With its solution printed a puzzle is worth 0 points.",
+  ruleOnce:
+    "Every code is rated once. A puzzle from the advanced options is not rated at all, and with its solution printed it is worth 0 points.",
   aid: "Aid",
   price: "Price",
   aidReasons: {
@@ -110,7 +110,16 @@ export const en = {
   generationFailed: "The puzzle could not be created. Please try again.",
   replaceWarning: "Your current game will be replaced.",
   puzzleCode: "Puzzle code",
-  puzzleCodeHint: "optional, replays a puzzle",
+  puzzleCodeHint: "replays a puzzle",
+  /** The switch in the new game dialog that opens a code and a size of one's own, and takes the points away. */
+  advanced: "Advanced",
+  advancedHint: "Custom size or puzzle code",
+  advancedUnrated: "With advanced options you play without points.",
+  customSize: "Custom size",
+  /** The range each side of a custom grid may have. */
+  sizeRange: (min: number, max: number) => `${min} to ${max}`,
+  width: "Width",
+  height: "Height",
   invalidCode: "This code is not valid.",
 
   print: "Print",
@@ -127,10 +136,18 @@ export const en = {
   updateReady: "A new version is ready.",
   updateNow: "Update",
 
+  about: "About this app",
+  aboutText:
+    "Kakuro without distractions: a sheet of paper on still water, puzzles of any size, and help only when you ask for it. Everything runs on your device, offline too.",
+  aboutAuthor: "Made by",
+  aboutSource: "Source code",
+
   settings: "Settings",
   close: "Close",
   comfort: "Comfort",
   comfortNote: "All off is the purist way: the app keeps no books for you.",
+  markWrongSums: "Mark full sums that do not add up",
+  strikeTakenNotes: "Strike through notes whose digit is already entered",
   autoCleanNotes: "Tidy notes when a digit is entered",
   autoAdvance: "Move on to the next empty cell",
   markCompletedSums: "Dim completed sums",

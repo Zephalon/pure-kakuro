@@ -10,6 +10,10 @@ export interface Settings {
   autoAdvance: boolean;
   /** Sums that are filled in correctly step back. */
   markCompletedSums: boolean;
+  /** A sum whose cells are all filled but add up to something else is marked. Rules only, never the solution. */
+  markWrongSums: boolean;
+  /** Pencil marks are struck through once their digit is entered in the same row or column. */
+  strikeTakenNotes: boolean;
   showTimer: boolean;
   /** Puzzles have a worth, aids cost petals, solved puzzles earn points. Off, the app shows no number and no price. */
   scoring: boolean;
@@ -18,11 +22,17 @@ export interface Settings {
   theme: Theme;
 }
 
-/** The purist default: every comfort that takes over bookkeeping is off. */
+/**
+ * Comforts that change the sheet or move the selection are off. The two that
+ * only point out what the rules already say (a full sum that does not add up, a
+ * note whose digit is taken) are on.
+ */
 export const DEFAULT_SETTINGS: Settings = {
   autoCleanNotes: false,
   autoAdvance: false,
   markCompletedSums: false,
+  markWrongSums: true,
+  strikeTakenNotes: true,
   showTimer: true,
   scoring: false,
   calmStage: false,

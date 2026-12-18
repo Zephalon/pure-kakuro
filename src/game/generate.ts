@@ -17,9 +17,9 @@ function generateInWorker(request: GenerateRequest): Promise<GeneratedPuzzle> {
 
 export const randomSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
 
-/** Creates a fresh game. The same request always leads to the same puzzle. */
-export async function generateGame(request: GenerateRequest): Promise<GameState> {
+/** Creates a fresh game. The same request always leads to the same puzzle. `unrated` marks one made with advanced options. */
+export async function generateGame(request: GenerateRequest, unrated = false): Promise<GameState> {
   const generated = await generateInWorker(request);
   // A fresh sheet starts untouched: no cell is selected, so nothing lies on it but the puzzle.
-  return { ...createGame(generated.puzzle, generated.difficulty, formatCode(request)), selected: NO_CELL };
+  return { ...createGame(generated.puzzle, generated.difficulty, formatCode(request), unrated), selected: NO_CELL };
 }

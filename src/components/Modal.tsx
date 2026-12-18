@@ -9,6 +9,10 @@ interface Props {
   title: ReactNode;
   /** A drawer slides in from the side and also closes on a tap beside it. */
   variant?: "dialog" | "drawer";
+  /** A wide dialog has room for two columns on large screens. */
+  wide?: boolean;
+  /** The lockup of seal and name instead of a plain title: larger and centred. */
+  hero?: boolean;
   /** Called on Escape. Leave out for a dialog that must be answered. */
   onDismiss?: () => void;
   children: ReactNode;
@@ -20,7 +24,7 @@ interface Props {
  * does not help here: it fires while the dialog is still closed, and
  * `showModal()` then moves focus to the first focusable element.
  */
-export function Modal({ open, title, variant = "dialog", onDismiss, children }: Props) {
+export function Modal({ open, title, variant = "dialog", wide, hero, onDismiss, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -44,7 +48,7 @@ export function Modal({ open, title, variant = "dialog", onDismiss, children }: 
   return (
     <dialog
       ref={dialog}
-      className={`${controls.glass} ${styles.dialog} ${variant === "drawer" ? styles.drawer : ""}`}
+      className={[controls.glass, styles.dialog, variant === "drawer" && styles.drawer, wide && styles.wide].filter(Boolean).join(" ")}
       aria-labelledby={titleId}
       onClick={variant === "drawer" ? dismissOnBackdrop : undefined}
       onCancel={(event) => {
@@ -52,7 +56,7 @@ export function Modal({ open, title, variant = "dialog", onDismiss, children }: 
         onDismiss?.();
       }}
     >
-      <h2 id={titleId} className={styles.title}>
+      <h2 id={titleId} className={hero ? `${styles.title} ${styles.hero}` : styles.title}>
         {title}
       </h2>
       {children}

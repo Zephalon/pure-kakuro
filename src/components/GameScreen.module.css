@@ -65,6 +65,14 @@
   cursor: crosshair;
 }
 
+/* The eraser brings its own ring (see Board), which says more than a cursor. */
+@media (hover: hover) and (pointer: fine) {
+  .viewport[data-tool="eraser"],
+  .viewport[data-tool="eraser"] * {
+    cursor: none;
+  }
+}
+
 /* Upright lettering in the free corner beside the sheet. It lies under the sheet, so an enlarged board covers it. */
 .mark {
   position: absolute;

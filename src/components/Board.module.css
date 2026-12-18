@@ -61,6 +61,26 @@
   stroke-linejoin: round;
 }
 
+/* The eraser shows its reach as a ring; it only exists while it is over the stage (see useBoardView). */
+.eraser {
+  display: none;
+  fill: var(--ring);
+  stroke: var(--sumi-1);
+  stroke-width: 1.5px;
+  stroke-dasharray: 3 2.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.eraser[data-on] {
+  display: inline;
+}
+
+/* Pressed, it rubs: the ring closes and the ground under it darkens. */
+.eraser[data-on="down"] {
+  fill: var(--ink-bloom);
+  stroke-dasharray: none;
+}
+
 /* The grid is paper; everything between and around the cells is one ground of thin ink. */
 .board {
   --cell: calc(100cqw / var(--cols));
@@ -355,6 +375,13 @@ button.cell:focus-visible {
   font: 500 calc(var(--cell) * 0.2) / 1 var(--font-body);
 }
 
+/* A mark whose digit already stands in the row or column is spent: struck through, as one does on paper. */
+.taken {
+  color: var(--sumi-4);
+  text-decoration: line-through var(--shu);
+  text-decoration-thickness: calc(var(--cell) * 0.022);
+}
+
 /* Block cells are holes in the paper grid: neighbours merge into one ink ground. Print gives them a tone of their own. */
 .block {
   background: var(--block-bg, none);
@@ -383,6 +410,20 @@ button.cell:focus-visible {
 /* A fulfilled sum fades like thinned ink. */
 .completed {
   opacity: 0.4;
+}
+
+/* A full sum that does not add up gets the teacher's stroke, like a wrong entry after a check. */
+.mismatch::after {
+  content: "";
+  position: absolute;
+  right: -8%;
+  bottom: -14%;
+  left: -8%;
+  height: calc(var(--cell) * 0.05);
+  border-radius: 2px;
+  background: var(--shu);
+  transform-origin: 0 50%;
+  animation: strike 0.22s ease-out both;
 }
 
 .tappable {

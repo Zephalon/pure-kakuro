@@ -56,6 +56,8 @@ export interface GameState {
   solutionPrinted: boolean;
   /** Points this sheet earned for the ledger, or null if it was not rated. */
   credited: number | null;
+  /** Started with advanced options (a code or a size of one's own): this sheet is never rated. */
+  unrated: boolean;
   /** Each step is the set of cells one action changed. */
   undo: CellSnapshot[][];
   redo: CellSnapshot[][];
@@ -66,8 +68,8 @@ export interface GameState {
 /** Value of `selected` when no cell is selected. */
 export const NO_CELL = -1;
 
-/** How close (in cells) the eraser has to come to a stroke to remove it. */
-const ERASER_RADIUS = 0.2;
+/** How close (in cells) the eraser has to come to a stroke to remove it. The ring on the board shows this size. */
+export const ERASER_RADIUS = 0.3;
 
 export type GameAction =
   | { type: "select"; cell: number }
@@ -90,7 +92,7 @@ export type GameAction =
   | { type: "solutionPrinted" }
   | { type: "credit"; points: number };
 
-export function createGame(puzzle: Puzzle, difficulty: Difficulty, code: string): GameState {
+export function createGame(puzzle: Puzzle, difficulty: Difficulty, code: string, unrated = false): GameState {
   const empty = () => new Array<number>(puzzle.cells.length).fill(0);
   return {
     code,
@@ -110,6 +112,7 @@ export function createGame(puzzle: Puzzle, difficulty: Difficulty, code: string)
     aids: NO_AIDS,
     solutionPrinted: false,
     credited: null,
+    unrated,
     undo: [],
     redo: [],
     elapsedMs: 0,
@@ -132,7 +135,7 @@ export function fittingCombinations(state: GameState, run: Run): DigitSet[] {
   return combinations(run.sum, run.cells.length).filter((combination) => (combination & placed) === placed);
 }
 
-export const wrongCells = (state: GameState): number[] =>
+export const wrongCells = (state: Pick<GameState, "values" | "puzzle">): number[] =>
   state.values.flatMap((value, index) => (value !== 0 && value !== state.puzzle.solution[index] ? [index] : []));
 
 export const isFull = (state: GameState): boolean =>
@@ -148,14 +151,34 @@ export function fillRatio(state: GameState): number {
 export const scoreOf = (state: GameState): Score =>
   score(worth(state.puzzle, state.difficulty), state.aids, state.solutionPrinted);
 
-/** Ids of runs that are filled completely, without repeats and with the right sum. */
-export function completedRuns(state: GameState): number[] {
+/** Ids of the runs whose cells all hold a digit and whose digits pass the test. Pencil marks do not count. */
+function filledRuns(state: GameState, test: (digits: number[], run: Run) => boolean): number[] {
   return state.puzzle.runs.flatMap((run, id) => {
     const digits = run.cells.map((cell) => state.values[cell] ?? 0);
-    const isComplete =
-      !digits.includes(0) && new Set(digits).size === digits.length && digits.reduce((a, b) => a + b, 0) === run.sum;
-    return isComplete ? [id] : [];
+    return !digits.includes(0) && test(digits, run) ? [id] : [];
   });
+}
+
+const sumOf = (digits: number[]) => digits.reduce((a, b) => a + b, 0);
+
+/** Ids of runs that are filled completely, without repeats and with the right sum. */
+export const completedRuns = (state: GameState): number[] =>
+  filledRuns(state, (digits, run) => new Set(digits).size === digits.length && sumOf(digits) === run.sum);
+
+/**
+ * Ids of runs that are filled completely but add up to something else than
+ * their sum. This checks the entries against the rules, never against the solution.
+ */
+export const mismatchedRuns = (state: GameState): number[] => filledRuns(state, (digits, run) => sumOf(digits) !== run.sum);
+
+/** Per cell, the digits entered in its two runs: in an empty cell, pencil marks for these are spent. */
+export function takenDigits(state: GameState): DigitSet[] {
+  const taken = new Array<DigitSet>(state.puzzle.cells.length).fill(0);
+  for (const run of state.puzzle.runs) {
+    const entered = run.cells.reduce((set, cell) => set | (state.values[cell] ? digitBit(state.values[cell]!) : 0), 0);
+    for (const cell of run.cells) taken[cell]! |= entered;
+  }
+  return taken;
 }
 
 // ---------- Changing cells ----------

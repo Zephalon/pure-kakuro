@@ -6,6 +6,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 import controls from "./controls.module.css";
 import { Icon, type IconName } from "./Icon";
 import styles from "./SketchPanel.module.css";
+import { Switch } from "./Switch";
 import { useConfirm } from "./useConfirm";
 
 const TOOLS = ["pen", "eraser"] as const satisfies readonly (InkTool & IconName)[];
@@ -35,14 +36,21 @@ export function SketchPanel({ tool, color, hasInk, onTool, onColor, onClear, onD
     <div className={styles.panel} role="group" aria-label={t.sketch}>
       <div className={styles.tools}>
         {/* Pen and eraser exclude each other, so they are the two halves of one switch. */}
-        <div className={`${controls.switch} ${styles.tool}`} role="group" aria-label={t.sketchTool}>
-          {TOOLS.map((name) => (
-            <button key={name} type="button" className={controls.segment} aria-pressed={tool === name} onClick={() => onTool(name)}>
-              <Icon name={name} />
-              {t[name]}
-            </button>
-          ))}
-        </div>
+        <Switch
+          className={styles.tool}
+          label={t.sketchTool}
+          options={TOOLS.map((name) => ({
+            value: name,
+            content: (
+              <>
+                <Icon name={name} />
+                {t[name]}
+              </>
+            ),
+          }))}
+          value={tool}
+          onChange={onTool}
+        />
         <button type="button" className={`${controls.button} ${styles.clear}`} disabled={!hasInk} onClick={clear}>
           <Icon name="trash" />
           {armed ? t.clearSketchConfirm : t.clearSketch}

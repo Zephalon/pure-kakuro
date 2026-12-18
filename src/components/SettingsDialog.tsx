@@ -7,8 +7,10 @@ import { LanguageSwitch } from "./LanguageSwitch";
 import { Modal } from "./Modal";
 import modal from "./Modal.module.css";
 import styles from "./SettingsDialog.module.css";
+import { Switch } from "./Switch";
+import { Toggle } from "./Toggle";
 
-type Toggle = { [Key in keyof Settings]: Settings[Key] extends boolean ? Key : never }[keyof Settings];
+type ToggleKey = { [Key in keyof Settings]: Settings[Key] extends boolean ? Key : never }[keyof Settings];
 
 interface Props {
   open: boolean;
@@ -21,63 +23,55 @@ interface Props {
 export function SettingsDialog({ open, settings, onChange, onClose }: Props) {
   const { t } = useI18n();
 
-  const toggles = (keys: Toggle[]) => (
+  const toggles = (keys: ToggleKey[]) => (
     <div className={styles.toggles}>
       {keys.map((key) => (
-        <button
-          key={key}
-          type="button"
-          role="switch"
-          className={`${controls.option} ${styles.toggle}`}
-          aria-checked={settings[key]}
-          onClick={() => onChange({ [key]: !settings[key] })}
-        >
+        <Toggle key={key} checked={settings[key]} onChange={(checked) => onChange({ [key]: checked })}>
           {t[key]}
-        </button>
+        </Toggle>
       ))}
     </div>
   );
 
   return (
-    <Modal open={open} title={t.settings} onDismiss={onClose}>
+    <Modal open={open} title={t.settings} wide onDismiss={onClose}>
       <div className={modal.form}>
-        <fieldset className={modal.group}>
-          <legend className={modal.legend}>{t.score}</legend>
-          {toggles(["scoring"])}
-          <p className={modal.message}>{t.scoringNote}</p>
-        </fieldset>
-
-        <fieldset className={modal.group}>
-          <legend className={modal.legend}>{t.comfort}</legend>
-          {toggles(["autoCleanNotes", "autoAdvance", "markCompletedSums"])}
-          <p className={modal.message}>{t.comfortNote}</p>
-        </fieldset>
-
-        <fieldset className={modal.group}>
-          <legend className={modal.legend}>{t.display}</legend>
-          {toggles(["showTimer", "calmStage"])}
-        </fieldset>
-
-        <fieldset className={modal.group}>
-          <legend className={modal.legend}>{t.theme}</legend>
-          <div className={styles.themes}>
-            {THEMES.map((theme) => (
-              <button
-                key={theme}
-                type="button"
-                className={controls.option}
-                aria-pressed={settings.theme === theme}
-                onClick={() => onChange({ theme })}
-              >
-                {t.themeNames[theme]}
-              </button>
-            ))}
+        {/* How the game plays on one side, how it looks on the other. On narrow screens they follow each other. */}
+        <div className={styles.columns}>
+          <div className={modal.form}>
+            <fieldset className={modal.group}>
+              <legend className={modal.legend}>{t.comfort}</legend>
+              {toggles(["markWrongSums", "strikeTakenNotes", "autoCleanNotes", "autoAdvance", "markCompletedSums"])}
+              <p className={modal.message}>{t.comfortNote}</p>
+            </fieldset>
           </div>
-        </fieldset>
 
-        <div className={styles.language}>
-          <span className={modal.legend}>{t.languageSwitch}</span>
-          <LanguageSwitch />
+          <div className={modal.form}>
+            <fieldset className={modal.group}>
+              <legend className={modal.legend}>{t.score}</legend>
+              {toggles(["scoring"])}
+              <p className={modal.message}>{t.scoringNote}</p>
+            </fieldset>
+
+            <fieldset className={modal.group}>
+              <legend className={modal.legend}>{t.display}</legend>
+              {toggles(["showTimer", "calmStage"])}
+              {/* Appearance and language are choices of one out of few: each is a line with its switch. */}
+              <div className={styles.line}>
+                <span>{t.theme}</span>
+                <Switch
+                  label={t.theme}
+                  options={THEMES.map((theme) => ({ value: theme, content: t.themeNames[theme] }))}
+                  value={settings.theme}
+                  onChange={(theme) => onChange({ theme })}
+                />
+              </div>
+              <div className={styles.line}>
+                <span>{t.languageSwitch}</span>
+                <LanguageSwitch />
+              </div>
+            </fieldset>
+          </div>
         </div>
 
         <div className={modal.actions}>

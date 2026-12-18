@@ -9,10 +9,12 @@ import {
   fittingCombinations,
   gameReducer,
   isFull,
+  mismatchedRuns,
   NO_CELL,
   runsOfCell,
   scoreOf,
   sharedNotes,
+  takenDigits,
   wrongCells,
   type GameAction,
   type GameRules,
@@ -306,6 +308,25 @@ describe("completed sums", () => {
     expect(completedRuns(play(start(), digit(1), select(5), digit(3)))).toEqual([across]);
     expect(completedRuns(play(start(), digit(2), select(5), digit(2)))).toEqual([]);
   });
+
+  it("lists full runs that do not add up, whatever the solution says", () => {
+    const across = puzzle.runs.findIndex((run) => run.direction === "across" && run.cells.includes(4));
+    // 3 + 1 is the sum of 4 as well, only the wrong way round: by the rules this run is fine.
+    expect(mismatchedRuns(play(start(), digit(3), select(5), digit(1)))).toEqual([]);
+    expect(mismatchedRuns(play(start(), digit(2), select(5), digit(3)))).toEqual([across]);
+  });
+
+  it("leaves runs alone that are not full, and does not count pencil marks", () => {
+    expect(mismatchedRuns(play(start(), digit(9)))).toEqual([]);
+    expect(mismatchedRuns(play(start(), digit(9), select(5), { type: "digit", digit: 9, asNote: true }))).toEqual([]);
+  });
+
+  it("knows per cell which digits its row and column already hold", () => {
+    // Cell 4 holds 1 and cell 8 holds 4: cell 5 shares a run with each, cell 7 as well.
+    const taken = takenDigits(play(start(), digit(1), select(8), digit(4)));
+    expect([5, 7].map((cell) => digitsOf(taken[cell]!))).toEqual([[1, 4], [1, 4]]);
+    expect(takenDigits(start()).every((set) => set === 0)).toBe(true);
+  });
 });
 
 describe("no selection", () => {
@@ -374,7 +395,13 @@ describe("saved games", () => {
 
   it("reads the current format", () => {
     const state = play(start(), digit(1), { type: "check" }, { type: "draw", stroke: { color: "moegi", points: [1, 1] } });
-    expect(parseSavedGame(JSON.stringify({ version: 7, state }))).toEqual(state);
+    expect(parseSavedGame(JSON.stringify({ version: 8, state }))).toEqual(state);
+  });
+
+  it("converts saves from version 7, whose sheets could all be rated", () => {
+    const { unrated, ...old } = createGame(puzzle, "easy", "3x3E1-1", true);
+    expect(unrated).toBe(true);
+    expect(parseSavedGame(JSON.stringify({ version: 7, state: old }))).toEqual(start());
   });
 
   it("converts saves from version 6, which marked all wrong entries while a check was fresh", () => {
@@ -435,8 +462,8 @@ describe("saved games", () => {
     expect(parseSavedGame("{")).toBeNull();
     expect(parseSavedGame(JSON.stringify({ version: 99, state: start() }))).toBeNull();
     expect(parseSavedGame(JSON.stringify({ version: 0, state: start() }))).toBeNull();
-    expect(parseSavedGame(JSON.stringify({ version: 7, state: { ...start(), values: [] } }))).toBeNull();
-    expect(parseSavedGame(JSON.stringify({ version: 7, state: { ...start(), hints: [] } }))).toBeNull();
-    expect(parseSavedGame(JSON.stringify({ version: 7, state: { ...start(), aids: 2 } }))).toBeNull();
+    expect(parseSavedGame(JSON.stringify({ version: 8, state: { ...start(), values: [] } }))).toBeNull();
+    expect(parseSavedGame(JSON.stringify({ version: 8, state: { ...start(), hints: [] } }))).toBeNull();
+    expect(parseSavedGame(JSON.stringify({ version: 8, state: { ...start(), aids: 2 } }))).toBeNull();
   });
 });

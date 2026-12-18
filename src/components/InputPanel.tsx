@@ -8,6 +8,7 @@ import controls from "./controls.module.css";
 import { buzz, LONG_PRESS_MS } from "./gestures";
 import { Icon, type IconName } from "./Icon";
 import styles from "./InputPanel.module.css";
+import { Switch } from "./Switch";
 
 interface DigitKeyProps {
   digit: number;
@@ -67,11 +68,6 @@ export function InputPanel({ game, dispatch }: Props) {
     { label: t.redo, icon: "redo", action: { type: "redo" }, disabled: game.redo.length === 0 },
     { label: t.erase, action: { type: "erase" } },
   ] satisfies { label: string; icon?: IconName; action: GameAction; disabled?: boolean }[];
-  const modes = [
-    { label: t.digits, noteMode: false },
-    { label: t.notes, noteMode: true },
-  ];
-
   return (
     <div className={styles.panel}>
       <div className={styles.tools}>
@@ -89,22 +85,17 @@ export function InputPanel({ game, dispatch }: Props) {
           </button>
         ))}
         {/* What the digit keys write is a state, not an action: both halves show, and one of them is chosen. */}
-        <div className={`${controls.switch} ${styles.mode}`} role="group" aria-label={t.inputMode}>
-          {modes.map(({ label, noteMode }) => (
-            <button
-              key={label}
-              type="button"
-              className={controls.segment}
-              aria-pressed={game.noteMode === noteMode}
-              disabled={game.solved}
-              onClick={() => {
-                if (game.noteMode !== noteMode) dispatch({ type: "toggleNoteMode" });
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <Switch
+          className={styles.mode}
+          label={t.inputMode}
+          options={[
+            { value: false, content: t.digits },
+            { value: true, content: t.notes },
+          ]}
+          value={game.noteMode}
+          disabled={game.solved}
+          onChange={() => dispatch({ type: "toggleNoteMode" })}
+        />
       </div>
       <div className={styles.digits} role="group" aria-label={t.digits} data-notes={game.noteMode || undefined}>
         {DIGITS.map((digit) => (

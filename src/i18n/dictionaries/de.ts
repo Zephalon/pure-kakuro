@@ -68,7 +68,6 @@ export const de: Dictionary = {
   petalPrice: (petals) => `kostet ${petals} ${petals === 1 ? "Blütenblatt" : "Blütenblätter"}`,
   tally: "Abrechnung",
   worthNotice: (count) => `Dieses Rätsel ist ${points(count)} wert.`,
-  ratedCodeNotice: "Dieser Code ist schon gewertet. Du spielst ohne Punkte.",
   printWorthNotice: "Mit gedruckter Lösung ist dieses Rätsel 0 Punkte wert.",
   solvedPuzzles: "Gelöst",
   solvedUnaided: "Ohne Hilfen",
@@ -82,7 +81,8 @@ export const de: Dictionary = {
   ruleWorth: "Wert = (Breite − 1) × (Höhe − 1) × Stufe.",
   rulePetals: (petals, percent) =>
     `Jede Hilfe kostet Blütenblätter, höchstens ${petals}. Jedes nimmt ${percent} % des Werts.`,
-  ruleOnce: "Jeder Code wird nur einmal gewertet. Mit gedruckter Lösung ist ein Rätsel 0 Punkte wert.",
+  ruleOnce:
+    "Jeder Code wird nur einmal gewertet. Ein Rätsel aus den erweiterten Optionen wird gar nicht gewertet, und mit gedruckter Lösung ist es 0 Punkte wert.",
   aid: "Hilfe",
   price: "Preis",
   aidReasons: {
@@ -99,7 +99,14 @@ export const de: Dictionary = {
   generationFailed: "Das Rätsel konnte nicht erzeugt werden. Bitte versuch es noch einmal.",
   replaceWarning: "Dein laufendes Spiel wird ersetzt.",
   puzzleCode: "Rätsel-Code",
-  puzzleCodeHint: "optional, spielt ein Rätsel erneut",
+  puzzleCodeHint: "spielt ein Rätsel erneut",
+  advanced: "Erweitert",
+  advancedHint: "Eigene Größe oder Rätsel-Code",
+  advancedUnrated: "Mit erweiterten Optionen spielst du ohne Punkte.",
+  customSize: "Eigene Größe",
+  sizeRange: (min, max) => `${min} bis ${max}`,
+  width: "Breite",
+  height: "Höhe",
   invalidCode: "Dieser Code ist nicht gültig.",
 
   print: "Drucken",
@@ -116,10 +123,18 @@ export const de: Dictionary = {
   updateReady: "Eine neue Version ist bereit.",
   updateNow: "Aktualisieren",
 
+  about: "Über diese App",
+  aboutText:
+    "Kakuro ohne Ablenkung: ein Blatt Papier auf stillem Wasser, Rätsel in jeder Größe und Hilfe nur, wenn du danach fragst. Alles läuft auf deinem Gerät, auch offline.",
+  aboutAuthor: "Erstellt von",
+  aboutSource: "Quellcode",
+
   settings: "Einstellungen",
   close: "Schließen",
   comfort: "Komfort",
   comfortNote: "Alles aus ist die puristische Art: Die App führt dir kein Buch.",
+  markWrongSums: "Volle Summen markieren, die nicht aufgehen",
+  strikeTakenNotes: "Notizen durchstreichen, deren Ziffer schon gesetzt ist",
   autoCleanNotes: "Notizen aufräumen, wenn eine Ziffer gesetzt wird",
   autoAdvance: "Zur nächsten leeren Zelle weitergehen",
   markCompletedSums: "Erfüllte Summen zurücktreten lassen",

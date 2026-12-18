@@ -7,7 +7,18 @@ import type { Puzzle } from "@/engine/types";
 import { generateGame } from "@/game/generate";
 import { DEFAULT_INK, type InkColor, type InkTool } from "@/game/ink";
 import { creditFor, isRated, totalOf, type Ledger } from "@/game/ledger";
-import { completedRuns, fillRatio, isFull, NO_CELL, runsOfCell, scoreOf, wrongCells, type GameState } from "@/game/state";
+import {
+  completedRuns,
+  fillRatio,
+  isFull,
+  mismatchedRuns,
+  NO_CELL,
+  runsOfCell,
+  scoreOf,
+  takenDigits,
+  wrongCells,
+  type GameState,
+} from "@/game/state";
 import { useGame } from "@/game/useGame";
 import { useLedger } from "@/game/useLedger";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -15,6 +26,7 @@ import type { Dictionary } from "@/i18n/dictionaries/en";
 import { useServiceWorker } from "@/pwa/useServiceWorker";
 import type { Settings } from "@/settings/settings";
 import { useSettings } from "@/settings/useSettings";
+import { AboutDialog } from "./AboutDialog";
 import { Board } from "./Board";
 import controls from "./controls.module.css";
 import { Defs } from "./Defs";
@@ -39,7 +51,7 @@ import { useBoardView } from "./useBoardView";
 import { Wordmark } from "./Wordmark";
 
 type Generation = "idle" | "busy" | "failed";
-type Dialog = "menu" | "new-game" | "print" | "score" | "score-rules" | "settings" | null;
+type Dialog = "menu" | "new-game" | "print" | "score" | "score-rules" | "settings" | "about" | null;
 /** How a sheet stands with the ledger: it earns points, its code was rated before, or nothing is counted. */
 type Rating = "rated" | "repeat" | "none";
 
@@ -177,13 +189,14 @@ export function GameScreen() {
   // The stage may be loud only while nobody is working on a cell.
   const isWorking = tool !== null || selected !== NO_CELL;
   // Aids are counted either way; the switch only decides whether they are priced and the result is credited.
-  const { scoring } = settings;
+  // A sheet made with advanced options plays as if the switch were off.
+  const scoring = settings.scoring && !sheet?.unrated;
   const result = sheet && scoreOf(sheet);
   const rating = ratingOf(sheet, scoring, ledger);
   const showsTally = scoring && sheet !== null && tallyOf === sheet.puzzle;
 
   const bottomRef = useRef<HTMLDivElement>(null);
-  const { viewportRef, frameRef, plateRef, depthRef, liveStrokeRef, handlers, transformed, zoomBy, reset } = useBoardView({
+  const { viewportRef, frameRef, plateRef, depthRef, liveStrokeRef, eraserRef, handlers, transformed, zoomBy, reset } = useBoardView({
     cols: sheet?.puzzle.width ?? 1,
     rows: sheet?.puzzle.height ?? 1,
     resetKey: sheet?.puzzle,
@@ -210,10 +223,19 @@ export function GameScreen() {
     () => new Set(sheet && settings.markCompletedSums ? completedRuns(sheet) : []),
     [sheet, settings.markCompletedSums],
   );
+  // Both only read the digits: the clock ticking does not work them out again.
+  const wrongSums = useMemo(
+    () => new Set(sheet && settings.markWrongSums ? mismatchedRuns(sheet) : []),
+    [sheet?.puzzle, sheet?.values, settings.markWrongSums], // eslint-disable-line react-hooks/exhaustive-deps -- only these matter
+  );
+  const taken = useMemo(
+    () => (sheet && settings.strikeTakenNotes ? takenDigits(sheet) : undefined),
+    [sheet?.puzzle, sheet?.values, settings.strikeTakenNotes], // eslint-disable-line react-hooks/exhaustive-deps -- only these matter
+  );
 
   // The first result of a code is the one that counts, and only if the switch is on at the moment of solving.
   const creditSolved = useEffectEvent(() => {
-    if (!game?.solved || !settings.scoring || game.credited !== null || isRated(ledger, game.code)) return;
+    if (!game?.solved || !settings.scoring || game.unrated || game.credited !== null || isRated(ledger, game.code)) return;
     const entry = creditFor(game, scoreOf(game), Date.now());
     credit(entry);
     dispatch({ type: "credit", points: entry.points });
@@ -237,12 +259,12 @@ export function GameScreen() {
     if (printRequests > 0) window.print();
   }, [printRequests]);
 
-  const startGame = async (request: GenerateRequest) => {
+  const startGame = async (request: GenerateRequest, unrated: boolean) => {
     closeDialog();
     setGeneration("busy");
     setStarted((count) => count + 1);
     try {
-      dispatch({ type: "start", game: await generateGame(request) });
+      dispatch({ type: "start", game: await generateGame(request, unrated) });
       setGeneration("idle");
       setTool(null);
     } catch {
@@ -390,6 +412,8 @@ export function GameScreen() {
               highlighted={highlighted}
               wrong={wrong}
               completedRuns={completed}
+              wrongSums={wrongSums}
+              taken={taken}
               fresh={changes.fresh}
               gone={changes.gone}
               checked={sheet.checked}
@@ -401,6 +425,7 @@ export function GameScreen() {
               frameRef={frameRef}
               plateRef={plateRef}
               liveStrokeRef={liveStrokeRef}
+              eraserRef={eraserRef}
             />
           )}
         </main>
@@ -475,9 +500,10 @@ export function GameScreen() {
           code={game?.code}
           onNewGame={() => setRequestedDialog("new-game")}
           onPrint={game ? () => setRequestedDialog("print") : undefined}
-          total={scoring ? totalOf(ledger) : undefined}
+          total={settings.scoring ? totalOf(ledger) : undefined}
           onScore={() => setRequestedDialog("score")}
           onSettings={() => setRequestedDialog("settings")}
+          onAbout={() => setRequestedDialog("about")}
           onUpdate={updateReady ? applyUpdate : undefined}
           onClose={closeDialog}
         />
@@ -486,7 +512,7 @@ export function GameScreen() {
           replacesGame={game !== null && !game.solved}
           canCancel={game !== null}
           failed={generation === "failed"}
-          ledger={scoring ? ledger : undefined}
+          scoring={settings.scoring}
           onStart={startGame}
           onCancel={closeDialog}
         />
@@ -510,6 +536,7 @@ export function GameScreen() {
           onChange={changeSettingsExplained}
           onClose={closeDialog}
         />
+        <AboutDialog open={dialog === "about"} onClose={closeDialog} />
       </div>
 
       {game && <PrintSheet game={game} options={printOptions} t={t} />}

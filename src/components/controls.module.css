@@ -120,30 +120,62 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* A switch between states that exclude each other: one chip of paper, and the chosen half lies in ink. */
+/*
+ * A switch between states that exclude each other: one chip of paper with a
+ * tile of ink that slides under the chosen half (see Switch.tsx, which sets
+ * --count and --index). The tile's radius follows the chip's, less the rim.
+ */
 .switch {
-  display: flex;
-  gap: 2px;
-  padding: 2px;
+  --rim: 2px;
+  position: relative;
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  padding: var(--rim);
   border-radius: var(--radius-control);
   background: var(--washi);
   box-shadow: var(--shadow-key);
 }
 
+.thumb {
+  position: absolute;
+  top: var(--rim);
+  bottom: var(--rim);
+  left: var(--rim);
+  width: calc((100% - 2 * var(--rim)) / var(--count));
+  border-radius: calc(var(--radius-control) - var(--rim));
+  background: var(--sumi-1);
+  transform: translateX(calc(var(--index) * 100%));
+  transition: transform 0.28s cubic-bezier(0.3, 1.25, 0.4, 1);
+  pointer-events: none;
+}
+
+/* While a half is held down the tile gives a little, like a key. */
+.switch:active:not(:has(:disabled)) .thumb {
+  scale: 0.96;
+}
+
 .segment {
-  flex: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: 0;
   padding: 0.45rem 0.5rem;
   border: 0;
-  border-radius: calc(var(--radius-control) - 3px);
-  background: transparent;
+  border-radius: calc(var(--radius-control) - var(--rim));
+  background: none;
   color: var(--sumi-1);
   font: 600 0.8125rem / 1 var(--font-body);
   cursor: pointer;
   touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: color 0.2s;
 }
 
 .segment[aria-pressed="true"] {
-  background: var(--sumi-1);
   color: var(--washi);
 }
 
@@ -153,7 +185,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .button {
+  .button,
+  .thumb,
+  .segment {
     transition: none;
   }
 }

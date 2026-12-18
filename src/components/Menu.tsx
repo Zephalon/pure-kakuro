@@ -20,13 +20,14 @@ interface Props {
   total?: number;
   onScore: () => void;
   onSettings: () => void;
+  onAbout: () => void;
   /** Present when a new version is waiting. */
   onUpdate?: () => void;
   onClose: () => void;
 }
 
 /** Everything that is not part of playing, kept off the board until asked for. */
-export function Menu({ open, code, onNewGame, onPrint, total, onScore, onSettings, onUpdate, onClose }: Props) {
+export function Menu({ open, code, onNewGame, onPrint, total, onScore, onSettings, onAbout, onUpdate, onClose }: Props) {
   const { t } = useI18n();
   const { method, install } = useInstall();
   const [showsInstallHint, setShowsInstallHint] = useState(false);
@@ -35,6 +36,7 @@ export function Menu({ open, code, onNewGame, onPrint, total, onScore, onSetting
     { label: t.print, onClick: onPrint },
     { label: t.score, detail: total === undefined ? undefined : t.formatNumber(total), onClick: total === undefined ? undefined : onScore },
     { label: t.settings, onClick: onSettings },
+    { label: t.about, onClick: onAbout },
   ];
 
   return (
