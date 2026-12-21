@@ -124,10 +124,18 @@
   transform: translateX(-104%);
 }
 
-/* Only an open dialog may be laid out, or it would show while closed. */
-.drawer[open] {
+/*
+ * The door keeps its column layout while it slides away: `[open]` is gone as
+ * soon as it closes, but `display` stays until the transition ends. A closed
+ * door must still be hidden, or it would show.
+ */
+.drawer {
   display: flex;
   flex-direction: column;
+}
+
+.drawer:not([open]) {
+  display: none;
 }
 
 @starting-style {
