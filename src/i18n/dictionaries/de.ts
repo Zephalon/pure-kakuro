@@ -3,6 +3,7 @@ import type { Dictionary } from "./en";
 
 const formatNumber = (value: number) => value.toLocaleString("de-DE");
 const pointsUnit = (count: number) => (count === 1 ? "Punkt" : "Punkte");
+const petalPrice = (petals: number) => `kostet ${petals} ${petals === 1 ? "Blütenblatt" : "Blütenblätter"}`;
 const points = (count: number) => `${formatNumber(count)} ${pointsUnit(count)}`;
 const solvedWith = (aids: number) => (aids === 0 ? "Gelöst ohne Hilfen" : `Gelöst mit ${aids} ${aids === 1 ? "Hilfe" : "Hilfen"}`);
 
@@ -36,7 +37,6 @@ export const de: Dictionary = {
   penColor: "Stiftfarbe",
   penColors: { ai: "Indigo", moegi: "Grün", yamabuki: "Gelb", fuji: "Violett" },
   clearSketch: "Alles löschen",
-  clearSketchConfirm: "Wirklich alles?",
   sketchDone: "Fertig",
   sketchTool: "Werkzeug",
 
@@ -65,12 +65,17 @@ export const de: Dictionary = {
   alreadyRated: "schon gewertet",
   solutionPrinted: "Lösung gedruckt",
   earlierAids: "Hilfen aus älterem Spielstand",
-  petalPrice: (petals) => `kostet ${petals} ${petals === 1 ? "Blütenblatt" : "Blütenblätter"}`,
+  petalPrice,
   tally: "Abrechnung",
+  firstAidTitle: "Hilfe nutzen?",
+  firstAidWarning: (aid, petals) =>
+    `„${aid}“ ${petalPrice(petals)} und senkt die Punkte für dieses Rätsel. Danach fragt die App bei diesem Rätsel nicht mehr.`,
+  useAid: "Hilfe nutzen",
   worthNotice: (count) => `Dieses Rätsel ist ${points(count)} wert.`,
   printWorthNotice: "Mit gedruckter Lösung ist dieses Rätsel 0 Punkte wert.",
   solvedPuzzles: "Gelöst",
   solvedUnaided: "Ohne Hilfen",
+  unaidedRun: "In Folge",
   bestResult: "Bestes Rätsel",
   petalsKept: (kept, total) => `${kept} von ${total} Blütenblättern behalten`,
   recentCredits: "Zuletzt",
@@ -140,6 +145,7 @@ export const de: Dictionary = {
   markCompletedSums: "Erfüllte Summen zurücktreten lassen",
   scoring: "Punkte zählen",
   scoringNote: "Jedes Rätsel hat einen Wert. Hilfen kosten Blütenblätter, gelöste Rätsel bringen Punkte.",
+  confirmFirstAid: "Vor der ersten Hilfe eines Rätsels nachfragen",
   display: "Anzeige",
   showTimer: "Zeit anzeigen",
   calmStage: "Ruhige Bühne: ohne Koi und Wasserringe",

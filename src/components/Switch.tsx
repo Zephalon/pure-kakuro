@@ -10,7 +10,7 @@ interface Option<Value> {
   lang?: string;
 }
 
-interface Props<Value> {
+export interface SwitchProps<Value> {
   /** Names the group for screen readers. */
   label: string;
   options: readonly Option<Value>[];
@@ -21,7 +21,7 @@ interface Props<Value> {
 }
 
 /** One control for states that exclude each other. A tile of ink slides to the chosen one. */
-export function Switch<Value extends string | boolean>({ label, options, value, onChange, disabled, className }: Props<Value>) {
+export function Switch<Value extends string | boolean>({ label, options, value, onChange, disabled, className }: SwitchProps<Value>) {
   const index = Math.max(
     0,
     options.findIndex((option) => option.value === value),

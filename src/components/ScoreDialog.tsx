@@ -1,7 +1,7 @@
 "use client";
 
 import { PETALS_PER_PUZZLE } from "@/engine/score";
-import { bestIn, totalOf, unaidedIn, type Credit, type Ledger } from "@/game/ledger";
+import { bestIn, totalOf, unaidedIn, unaidedRun, type Credit, type Ledger } from "@/game/ledger";
 import { useI18n } from "@/i18n/I18nProvider";
 import controls from "./controls.module.css";
 import { Modal } from "./Modal";
@@ -45,6 +45,7 @@ export function ScoreDialog({ open, ledger, onRules, onReset, onClose }: Props) 
   const figures = [
     { label: t.solvedPuzzles, value: t.formatNumber(ledger.length) },
     { label: t.solvedUnaided, value: t.formatNumber(unaidedIn(ledger)) },
+    { label: t.unaidedRun, value: t.formatNumber(unaidedRun(ledger)) },
     { label: t.bestResult, value: ledger.length === 0 ? "–" : t.formatNumber(bestIn(ledger)) },
   ];
 

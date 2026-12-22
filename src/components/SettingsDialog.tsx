@@ -49,7 +49,8 @@ export function SettingsDialog({ open, settings, onChange, onClose }: Props) {
           <div className={modal.form}>
             <fieldset className={modal.group}>
               <legend className={modal.legend}>{t.score}</legend>
-              {toggles(["scoring"])}
+              {/* Asking before an aid only means something while aids cost. */}
+              {toggles(settings.scoring ? ["scoring", "confirmFirstAid"] : ["scoring"])}
               <p className={modal.message}>{t.scoringNote}</p>
             </fieldset>
 

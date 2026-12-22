@@ -1,12 +1,15 @@
 import { NO_AIDS } from "../engine/score";
 import { DEFAULT_INK, type Stroke } from "./ink";
-import { wrongCells, type CellSnapshot, type GameState } from "./state";
+import { NO_INK_HISTORY, wrongCells, type CellSnapshot, type GameState } from "./state";
 
 const STORAGE_KEY = "pure-kakuro:game";
 
+/** The history of the handwritten notes only lives as long as the page. */
+type SavedState = Omit<GameState, "inkHistory">;
+
 interface SavedGame {
   version: number;
-  state: GameState;
+  state: SavedState;
 }
 
 /** Version 1 had one cell per history step and no multi-selection or working direction. */
@@ -22,7 +25,7 @@ type GameStateV5 = Omit<GameStateV6, "ink"> & { ink: Stroke[] };
 /** Version 6 marked every wrong entry while the check was fresh and none afterwards. */
 type GameStateV6 = Omit<GameStateV7, "marked">;
 /** Version 7 had no advanced options, so every sheet could be rated. */
-type GameStateV7 = Omit<GameState, "unrated">;
+type GameStateV7 = Omit<SavedState, "unrated">;
 
 function fromV1(old: GameStateV1): GameStateV2 {
   const steps = (history: CellSnapshot[]) => history.map((snapshot) => [snapshot]);
@@ -51,22 +54,23 @@ const fromV6 = (old: GameStateV6): GameStateV7 => {
   return old.checked ? { ...state, marked: wrongCells(state) } : state;
 };
 
-const fromV7 = (old: GameStateV7): GameState => ({ ...old, unrated: false });
+const fromV7 = (old: GameStateV7): SavedState => ({ ...old, unrated: false });
 
 /** Each step lifts a save by one version: the first turns version 1 into 2. */
 const STEPS: ((old: never) => unknown)[] = [fromV1, fromV2, fromV3, fromV4, fromV5, fromV6, fromV7];
-/** When the shape of GameState changes, add a step for the previous shape; the version follows. */
+/** When the saved shape changes, add a step for the previous shape; the version follows. */
 const SAVE_VERSION = STEPS.length + 1;
 
-function migrate(saved: SavedGame | null): GameState | null {
+function migrate(saved: SavedGame | null): SavedState | null {
   const version = saved?.version ?? 0;
   if (!saved || !Number.isInteger(version) || version < 1 || version > SAVE_VERSION) return null;
   const steps = STEPS.slice(version - 1) as ((old: unknown) => unknown)[];
-  return steps.reduce((state, step) => step(state), saved.state as unknown) as GameState;
+  return steps.reduce((state, step) => step(state), saved.state as unknown) as SavedState;
 }
 
 /** There is exactly one save slot; saving replaces it. */
-export function saveGame(state: GameState): void {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- the ink history is left out on purpose
+export function saveGame({ inkHistory: _, ...state }: GameState): void {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: SAVE_VERSION, state } satisfies SavedGame));
   } catch {
@@ -86,7 +90,7 @@ export function parseSavedGame(raw: string | null): GameState | null {
       Array.isArray(state.ink) &&
       Array.isArray(state.marked) &&
       typeof state.aids === "object";
-    return isIntact ? state : null;
+    return isIntact ? { ...state, inkHistory: NO_INK_HISTORY } : null;
   } catch {
     return null;
   }

@@ -7,6 +7,7 @@ import { shortDate } from "../format";
 /** Whole numbers the way the language groups them. */
 const formatNumber = (value: number) => value.toLocaleString("en");
 const pointsUnit = (count: number): string => (count === 1 ? "point" : "points");
+const petalPrice = (petals: number) => `costs ${petals} ${petals === 1 ? "petal" : "petals"}`;
 const points = (count: number) => `${formatNumber(count)} ${pointsUnit(count)}`;
 const solvedWith = (aids: number) => (aids === 0 ? "Solved without help" : `Solved with ${aids} ${aids === 1 ? "aid" : "aids"}`);
 
@@ -41,7 +42,6 @@ export const en = {
   penColor: "Pen colour",
   penColors: { ai: "Indigo", moegi: "Green", yamabuki: "Yellow", fuji: "Violet" } satisfies Record<InkColor, string>,
   clearSketch: "Clear all",
-  clearSketchConfirm: "Really all?",
   sketchDone: "Done",
   sketchTool: "Tool",
 
@@ -75,12 +75,19 @@ export const en = {
   solutionPrinted: "Solution printed",
   /** Aids from a save made before the app told them apart. */
   earlierAids: "Aids from an older save",
-  petalPrice: (petals: number) => `costs ${petals} ${petals === 1 ? "petal" : "petals"}`,
+  petalPrice,
   tally: "Tally",
+  /** Asked once per puzzle, before its first aid, when the setting is on. */
+  firstAidTitle: "Use an aid?",
+  firstAidWarning: (aid: string, petals: number) =>
+    `“${aid}” ${petalPrice(petals)} and lowers the points for this puzzle. After this, the app does not ask again on this puzzle.`,
+  useAid: "Use aid",
   worthNotice: (count: number) => `This puzzle is worth ${points(count)}.`,
   printWorthNotice: "With its solution printed this puzzle is worth 0 points.",
   solvedPuzzles: "Solved",
   solvedUnaided: "Without help",
+  /** Stands right after the count of unaided puzzles: how many of the latest were unaided in a row. */
+  unaidedRun: "In a row",
   bestResult: "Best puzzle",
   /** Read out for the strip of petals beside a result. */
   petalsKept: (kept: number, total: number) => `${kept} of ${total} petals kept`,
@@ -153,6 +160,7 @@ export const en = {
   markCompletedSums: "Dim completed sums",
   scoring: "Count points",
   scoringNote: "Every puzzle has a worth. Aids cost petals, solved puzzles earn points.",
+  confirmFirstAid: "Ask before the first aid on a puzzle",
   display: "Display",
   showTimer: "Show time",
   calmStage: "Calm stage: no koi, no ripples",

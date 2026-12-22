@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useReducer, type Dispatch } from "react";
+import { useEffect, useEffectEvent, useReducer, type Dispatch } from "react";
 import { gameReducer, type GameAction, type GameRules, type GameState, type MoveDirection } from "./state";
 import { loadGame, saveGame } from "./storage";
 
@@ -30,6 +30,9 @@ const SHORTCUTS: Record<string, GameAction> = {
   y: { type: "redo" },
 };
 
+/** While the pen is out, undo and redo belong to the handwritten notes. */
+const INK_ACTIONS: Partial<Record<GameAction["type"], GameAction>> = { undo: { type: "undoInk" }, redo: { type: "redoInk" } };
+
 function actionForKey(event: KeyboardEvent): GameAction | null {
   if (event.metaKey || event.ctrlKey || event.altKey) return null;
   if (/^[1-9]$/.test(event.key)) return { type: "digit", digit: Number(event.key) };
@@ -42,9 +45,20 @@ function actionForKey(event: KeyboardEvent): GameAction | null {
 /**
  * The one current game: restored from storage on start, saved on every change.
  * `paused` stops the clock and the keyboard, e.g. while a dialog is open.
+ * `intercept` sees what a key asks for first; returning true keeps it from being dispatched.
+ * `sketching` says the pen is out, which turns undo and redo to the handwritten notes.
  */
-export function useGame(paused: boolean, rules: GameRules): [GameState | null, Dispatch<Action>] {
+export function useGame(
+  paused: boolean,
+  rules: GameRules,
+  intercept?: (state: GameState, action: GameAction) => boolean,
+  sketching = false,
+): [GameState | null, Dispatch<Action>] {
   const [game, dispatch] = useReducer((state: GameState | null, action: Action) => reduce(state, action, rules), null, loadGame);
+  const handleKey = useEffectEvent((pressed: GameAction) => {
+    const action = (sketching && INK_ACTIONS[pressed.type]) || pressed;
+    if (!game || !intercept?.(game, action)) dispatch(action);
+  });
   const isRunning = game !== null && !game.solved && !paused;
 
   useEffect(() => {
@@ -74,7 +88,7 @@ export function useGame(paused: boolean, rules: GameRules): [GameState | null, D
       const action = actionForKey(event);
       if (!action) return;
       event.preventDefault();
-      dispatch(action);
+      handleKey(action);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);

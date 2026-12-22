@@ -35,8 +35,9 @@ export interface GameState {
   notes: DigitSet[];
   /** Cells whose digit the app filled in as a hint; they stay recognisable as not the player's own. */
   hints: boolean[];
-  /** Handwritten notes on top of the board. They are not part of the undo history. */
+  /** Handwritten notes on top of the board. They have a history of their own, apart from the cells. */
   ink: InkStroke[];
+  inkHistory: InkHistory;
   /** The selected cell, or `NO_CELL` while the player is only looking. */
   selected: number;
   /** Further cells selected by dragging; notes and erasing apply to them too. */
@@ -65,6 +66,19 @@ export interface GameState {
   solved: boolean;
 }
 
+/** Earlier and undone states of the handwritten notes. This history only lives as long as the page and is not saved. */
+export interface InkHistory {
+  undo: InkStroke[][];
+  redo: InkStroke[][];
+  /** The last undo step belongs to an eraser gesture that may still go on: what it rubs out next joins that step. */
+  open: boolean;
+}
+
+export const NO_INK_HISTORY: InkHistory = { undo: [], redo: [], open: false };
+
+/** The aids a player can ask for; `earlier` only stands for aids of old saves. */
+export type RequestedAid = Exclude<AidKind, "earlier">;
+
 /** Value of `selected` when no cell is selected. */
 export const NO_CELL = -1;
 
@@ -87,8 +101,11 @@ export type GameAction =
   | { type: "hint" }
   | { type: "tick"; ms: number }
   | { type: "draw"; stroke: InkStroke }
-  | { type: "eraseInk"; x: number; y: number }
+  /** `starts` marks the first spot of an eraser gesture; the whole gesture is one step to undo. */
+  | { type: "eraseInk"; x: number; y: number; starts?: boolean }
   | { type: "clearInk" }
+  | { type: "undoInk" }
+  | { type: "redoInk" }
   | { type: "solutionPrinted" }
   | { type: "credit"; points: number };
 
@@ -102,6 +119,7 @@ export function createGame(puzzle: Puzzle, difficulty: Difficulty, code: string,
     notes: empty(),
     hints: puzzle.cells.map(() => false),
     ink: [],
+    inkHistory: NO_INK_HISTORY,
     selected: puzzle.cells.findIndex((cell) => cell.kind === "white"),
     extra: [],
     axis: "across",
@@ -121,6 +139,26 @@ export function createGame(puzzle: Puzzle, difficulty: Difficulty, code: string,
 }
 
 // ---------- Selectors ----------
+
+/**
+ * The aid an action would be counted as, or null. It follows the reducer:
+ * opening the combinations counts and closing them does not, and a hint for a
+ * cell that is already right changes nothing.
+ */
+export function aidOf(state: GameState, action: GameAction): RequestedAid | null {
+  if (state.solved) return null;
+  const cell = state.selected;
+  switch (action.type) {
+    case "check":
+      return "check";
+    case "toggleCombinations":
+      return isWhite(state, cell) && !state.showCombinations ? "combinations" : null;
+    case "hint":
+      return isWhite(state, cell) && state.values[cell] !== state.puzzle.solution[cell] ? "hint" : null;
+    default:
+      return null;
+  }
+}
 
 /** The across and down run of a white cell. */
 export function runsOfCell(puzzle: Puzzle, index: number): Run[] {
@@ -238,6 +276,26 @@ function travel(state: GameState, from: "undo" | "redo"): GameState {
   };
 }
 
+/** Puts down new ink as a step of its history. Rubbing out joins the open step of its gesture. */
+function inkStep(state: GameState, ink: InkStroke[], erasing = false): GameState {
+  if (ink === state.ink) return state;
+  const { undo, open } = state.inkHistory;
+  return { ...state, ink, inkHistory: { undo: erasing && open ? undo : [...undo, state.ink], redo: [], open: erasing } };
+}
+
+/** Like `travel`, for the handwritten notes. */
+function travelInk(state: GameState, from: "undo" | "redo"): GameState {
+  const history = state.inkHistory;
+  const ink = history[from].at(-1);
+  if (!ink) return state;
+  const to = from === "undo" ? "redo" : "undo";
+  return {
+    ...state,
+    ink,
+    inkHistory: { ...history, [from]: history[from].slice(0, -1), [to]: [...history[to], state.ink], open: false },
+  };
+}
+
 // ---------- Selecting ----------
 
 const isWhite = (state: GameState, cell: number) => state.puzzle.cells[cell]?.kind === "white";
@@ -332,13 +390,19 @@ export function gameReducer(state: GameState, action: GameAction, rules: GameRul
     case "deselect":
       return state.selected === NO_CELL ? state : { ...state, selected: NO_CELL, extra: [], showCombinations: false };
     case "draw":
-      return action.stroke.points.length < 2 ? state : { ...state, ink: [...state.ink, action.stroke] };
+      return action.stroke.points.length < 2 ? state : inkStep(state, [...state.ink, action.stroke]);
     case "eraseInk": {
-      const ink = eraseAt(state.ink, action.x, action.y, ERASER_RADIUS);
-      return ink === state.ink ? state : { ...state, ink };
+      // A new gesture closes the step of the one before, even where it touches nothing.
+      const current =
+        action.starts && state.inkHistory.open ? { ...state, inkHistory: { ...state.inkHistory, open: false } } : state;
+      return inkStep(current, eraseAt(current.ink, action.x, action.y, ERASER_RADIUS), true);
     }
     case "clearInk":
-      return state.ink.length === 0 ? state : { ...state, ink: [] };
+      return state.ink.length === 0 ? state : inkStep(state, []);
+    case "undoInk":
+      return travelInk(state, "undo");
+    case "redoInk":
+      return travelInk(state, "redo");
     case "extend":
       return !isWhite(state, action.cell) || action.cell === state.selected || state.extra.includes(action.cell)
         ? state

@@ -6,9 +6,8 @@ import { sharedNotes, type GameAction, type GameState } from "@/game/state";
 import { useI18n } from "@/i18n/I18nProvider";
 import controls from "./controls.module.css";
 import { buzz, LONG_PRESS_MS } from "./gestures";
-import { Icon, type IconName } from "./Icon";
 import styles from "./InputPanel.module.css";
-import { Switch } from "./Switch";
+import { ToolPanel } from "./ToolPanel";
 
 interface DigitKeyProps {
   digit: number;
@@ -63,40 +62,26 @@ interface Props {
 export function InputPanel({ game, dispatch }: Props) {
   const { t } = useI18n();
   const marked = game.noteMode ? sharedNotes(game) : null;
-  const tools = [
-    { label: t.undo, icon: "undo", action: { type: "undo" }, disabled: game.undo.length === 0 },
-    { label: t.redo, icon: "redo", action: { type: "redo" }, disabled: game.redo.length === 0 },
-    { label: t.erase, action: { type: "erase" } },
-  ] satisfies { label: string; icon?: IconName; action: GameAction; disabled?: boolean }[];
+  const act = (action: GameAction) => () => dispatch(action);
   return (
-    <div className={styles.panel}>
-      <div className={styles.tools}>
-        {tools.map(({ label, icon, action, disabled }) => (
-          <button
-            key={label}
-            type="button"
-            className={controls.button}
-            // A key that shows a sign instead of its word still needs the word.
-            {...(icon && { "aria-label": label, title: label })}
-            disabled={game.solved || disabled}
-            onClick={() => dispatch(action)}
-          >
-            {icon ? <Icon name={icon} /> : label}
-          </button>
-        ))}
-        {/* What the digit keys write is a state, not an action: both halves show, and one of them is chosen. */}
-        <Switch
-          className={styles.mode}
-          label={t.inputMode}
-          options={[
-            { value: false, content: t.digits },
-            { value: true, content: t.notes },
-          ]}
-          value={game.noteMode}
-          disabled={game.solved}
-          onChange={() => dispatch({ type: "toggleNoteMode" })}
-        />
-      </div>
+    <ToolPanel
+      tools={[
+        { label: t.undo, icon: "undo", iconOnly: true, disabled: game.solved || game.undo.length === 0, onClick: act({ type: "undo" }) },
+        { label: t.redo, icon: "redo", iconOnly: true, disabled: game.solved || game.redo.length === 0, onClick: act({ type: "redo" }) },
+        { label: t.erase, disabled: game.solved, onClick: act({ type: "erase" }) },
+      ]}
+      // What the digit keys write is a state, not an action: both halves show, and one of them is chosen.
+      mode={{
+        label: t.inputMode,
+        options: [
+          { value: false, content: t.digits },
+          { value: true, content: t.notes },
+        ],
+        value: game.noteMode,
+        disabled: game.solved,
+        onChange: act({ type: "toggleNoteMode" }),
+      }}
+    >
       <div className={styles.digits} role="group" aria-label={t.digits} data-notes={game.noteMode || undefined}>
         {DIGITS.map((digit) => (
           <DigitKey
@@ -112,6 +97,6 @@ export function InputPanel({ game, dispatch }: Props) {
           />
         ))}
       </div>
-    </div>
+    </ToolPanel>
   );
 }

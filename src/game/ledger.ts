@@ -51,9 +51,16 @@ export const totalOf = (ledger: Ledger): number => ledger.reduce((sum, credit) =
 /** The most points a single puzzle earned, or 0 for an empty ledger. */
 export const bestIn = (ledger: Ledger): number => ledger.reduce((best, credit) => Math.max(best, credit.points), 0);
 
+const isUnaided = (credit: Credit): boolean => credit.petals === 0 && !credit.solutionPrinted;
+
 /** Rated puzzles that were solved without any help. */
-export const unaidedIn = (ledger: Ledger): number =>
-  ledger.filter((credit) => credit.petals === 0 && !credit.solutionPrinted).length;
+export const unaidedIn = (ledger: Ledger): number => ledger.filter(isUnaided).length;
+
+/** How many of the latest rated puzzles in a row were solved without any help. One request ends the run. */
+export const unaidedRun = (ledger: Ledger): number => {
+  const lastAided = ledger.findLastIndex((credit) => !isUnaided(credit));
+  return ledger.length - 1 - lastAided;
+};
 
 export const creditFor = (game: GameState, { petals, points }: Score, solvedAt: number): Credit => ({
   code: game.code,

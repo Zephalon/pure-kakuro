@@ -8,6 +8,7 @@ import { generateGame } from "@/game/generate";
 import { DEFAULT_INK, type InkColor, type InkTool } from "@/game/ink";
 import { creditFor, isRated, totalOf, type Ledger } from "@/game/ledger";
 import {
+  aidOf,
   completedRuns,
   fillRatio,
   isFull,
@@ -17,7 +18,9 @@ import {
   scoreOf,
   takenDigits,
   wrongCells,
+  type GameAction,
   type GameState,
+  type RequestedAid,
 } from "@/game/state";
 import { useGame } from "@/game/useGame";
 import { useLedger } from "@/game/useLedger";
@@ -30,6 +33,7 @@ import { AboutDialog } from "./AboutDialog";
 import { Board } from "./Board";
 import controls from "./controls.module.css";
 import { Defs } from "./Defs";
+import { FirstAidDialog } from "./FirstAidDialog";
 import styles from "./GameScreen.module.css";
 import { CombinationSlips, HelpBar } from "./HelpBar";
 import { IconButton } from "./Icon";
@@ -51,7 +55,7 @@ import { useBoardView } from "./useBoardView";
 import { Wordmark } from "./Wordmark";
 
 type Generation = "idle" | "busy" | "failed";
-type Dialog = "menu" | "new-game" | "print" | "score" | "score-rules" | "settings" | "about" | null;
+type Dialog = "menu" | "new-game" | "print" | "score" | "score-rules" | "settings" | "about" | "first-aid" | null;
 /** How a sheet stands with the ledger: it earns points, its code was rated before, or nothing is counted. */
 type Rating = "rated" | "repeat" | "none";
 
@@ -164,10 +168,26 @@ export function GameScreen() {
   const [ripples, setRipples] = useState<readonly Ripple[]>([]);
   /** The puzzle whose tally lies open; a new sheet starts without one. */
   const [tallyOf, setTallyOf] = useState<Puzzle | null>(null);
+  /** The aid the first-aid question is about, and the action that asks for it. */
+  const [pendingAid, setPendingAid] = useState<{ kind: RequestedAid; action: GameAction } | null>(null);
   const { ledger, credit, reset: resetLedger } = useLedger();
   const [settings, changeSettings] = useSettings();
   const isMaking = generation === "busy";
-  const [game, dispatch] = useGame(requestedDialog !== null || isMaking, settings);
+  // Once nothing is left to lose, help is free and the prices go. A sheet made with advanced options has no prices at all.
+  const isPriced = (state: GameState) => settings.scoring && !state.unrated && scoreOf(state).share > 0;
+  /** A slip of the finger should not cost petals: if wished, the first aid on a priced sheet is asked about first. */
+  const askFirst = (state: GameState, action: GameAction) => {
+    const kind = aidOf(state, action);
+    if (!kind || !settings.confirmFirstAid || !isPriced(state) || scoreOf(state).aids > 0) return false;
+    setPendingAid({ kind, action });
+    setRequestedDialog("first-aid");
+    return true;
+  };
+  // Keys ask for help the same way the buttons do.
+  const [game, dispatch] = useGame(requestedDialog !== null || isMaking, settings, askFirst, tool !== null);
+  const act = (action: GameAction) => {
+    if (!game || !askFirst(game, action)) dispatch(action);
+  };
   const { updateReady, applyUpdate } = useServiceWorker();
   // While a puzzle is being made the old sheet is gone: only water, disc and koi are left.
   const sheet = isMaking ? null : game;
@@ -210,7 +230,7 @@ export function GameScreen() {
       if (water) setRipples((rings) => [...rings.slice(1 - MAX_RIPPLES), { id: (rings.at(-1)?.id ?? 0) + 1, ...water }]);
     },
     onStroke: (points) => dispatch({ type: "draw", stroke: { color: inkColor, points } }),
-    onErase: (x, y) => dispatch({ type: "eraseInk", x, y }),
+    onErase: (x, y, starts) => dispatch({ type: "eraseInk", x, y, starts }),
   });
 
   const highlighted = useMemo(
@@ -287,15 +307,15 @@ export function GameScreen() {
         kind: "sketch",
         content: (
           <SketchPanel
+            game={current}
+            dispatch={dispatch}
             tool={tool}
             color={inkColor}
-            hasInk={current.ink.length > 0}
             onTool={setTool}
             onColor={(color) => {
               setInkColor(color);
               setTool("pen");
             }}
-            onClear={() => dispatch({ type: "clearInk" })}
             onDone={() => setTool(null)}
           />
         ),
@@ -342,8 +362,7 @@ export function GameScreen() {
       kind: "input",
       content: (
         <>
-          {/* Once nothing is left to lose, help is free and the prices go. */}
-          <HelpBar game={current} dispatch={dispatch} priced={scoring && scoreOf(current).share > 0} />
+          <HelpBar game={current} dispatch={act} priced={isPriced(current)} />
           <InputPanel game={current} dispatch={dispatch} />
         </>
       ),
@@ -537,6 +556,15 @@ export function GameScreen() {
           onClose={closeDialog}
         />
         <AboutDialog open={dialog === "about"} onClose={closeDialog} />
+        <FirstAidDialog
+          open={dialog === "first-aid"}
+          aid={pendingAid?.kind ?? null}
+          onConfirm={() => {
+            if (pendingAid) dispatch(pendingAid.action);
+            closeDialog();
+          }}
+          onCancel={closeDialog}
+        />
       </div>
 
       {game && <PrintSheet game={game} options={printOptions} t={t} />}

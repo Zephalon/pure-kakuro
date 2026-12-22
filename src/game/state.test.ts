@@ -3,6 +3,7 @@ import { digitBit, digitsOf } from "../engine/combinations";
 import { puzzleFromSolution } from "../engine/puzzle";
 import { NO_AIDS } from "../engine/score";
 import {
+  aidOf,
   completedRuns,
   createGame,
   fillRatio,
@@ -11,6 +12,7 @@ import {
   isFull,
   mismatchedRuns,
   NO_CELL,
+  NO_INK_HISTORY,
   runsOfCell,
   scoreOf,
   sharedNotes,
@@ -347,11 +349,30 @@ describe("no selection", () => {
   });
 });
 
+describe("telling aids apart", () => {
+  const counted = (state: GameState, action: GameAction) => {
+    const after = play(state, action);
+    return (Object.keys(after.aids) as (keyof typeof after.aids)[]).find((kind) => after.aids[kind] > state.aids[kind]) ?? null;
+  };
+  const states = {
+    fresh: start(),
+    "combinations open": play(start(), { type: "toggleCombinations" }),
+    "cell already right": play(start(), digit(1)),
+    "nothing selected": play(start(), { type: "deselect" }),
+    solved: play(start(), digit(1), select(5), digit(3), select(7), digit(2), select(8), digit(4)),
+  };
+  const actions: GameAction[] = [{ type: "check" }, { type: "toggleCombinations" }, { type: "hint" }, digit(2), { type: "undo" }];
+
+  it.each(Object.entries(states))("names the aid the reducer counts, %s", (_, state) => {
+    for (const action of actions) expect(aidOf(state, action)).toBe(counted(state, action));
+  });
+});
+
 describe("handwritten notes", () => {
   const ink = (color: InkStroke["color"], ...points: number[]): InkStroke => ({ color, points });
   const drawn = () => play(start(), { type: "draw", stroke: ink("ai", 1, 1, 1.5, 1.5) }, { type: "draw", stroke: ink("fuji", 2, 2) });
 
-  it("collects strokes with their colour, without touching the undo history", () => {
+  it("collects strokes with their colour, without touching the history of the cells", () => {
     const state = drawn();
     expect(state.ink.map(({ color }) => color)).toEqual(["ai", "fuji"]);
     expect(state.undo).toHaveLength(0);
@@ -396,6 +417,57 @@ describe("handwritten notes", () => {
     expect(play(drawn(), { type: "clearInk" }).ink).toEqual([]);
   });
 
+  describe("their own history", () => {
+    const undo: GameAction = { type: "undoInk" };
+    const redo: GameAction = { type: "redoInk" };
+    const rub = (x: number, starts = false): GameAction => ({ type: "eraseInk", x, y: 1, starts });
+    // A line from (0, 1) to (4, 1): every rub at an integer x cuts a piece out of it.
+    const line = () => play(start(), { type: "draw", stroke: ink("ai", 0, 1, 4, 1) });
+
+    it("takes back strokes one by one, and brings them back", () => {
+      const state = drawn();
+      expect(play(state, undo).ink).toEqual([ink("ai", 1, 1, 1.5, 1.5)]);
+      expect(play(state, undo, undo).ink).toEqual([]);
+      expect(play(state, undo, undo, redo, redo).ink).toEqual(state.ink);
+    });
+
+    it("takes back clearing", () => {
+      const state = drawn();
+      expect(play(state, { type: "clearInk" }, undo).ink).toEqual(state.ink);
+    });
+
+    it("counts one gesture of the eraser as one step, however much it rubs out", () => {
+      const state = line();
+      const rubbed = play(state, rub(1, true), rub(2), rub(3));
+      expect(rubbed.ink).toHaveLength(4);
+      expect(play(rubbed, undo).ink).toEqual(state.ink);
+    });
+
+    it("starts a new step with every gesture, even one that begins on bare paper", () => {
+      const state = line();
+      const once = play(state, rub(1, true));
+      expect(play(once, { type: "eraseInk", x: 9, y: 9, starts: true }, rub(3), undo).ink).toEqual(once.ink);
+    });
+
+    it("makes no step where nothing changes", () => {
+      expect(play(line(), { type: "eraseInk", x: 9, y: 9, starts: true }, undo).ink).toEqual([]);
+    });
+
+    it("forgets what was undone once something new is drawn", () => {
+      const state = play(drawn(), undo, { type: "draw", stroke: ink("moegi", 3, 3) });
+      expect(state.inkHistory.redo).toEqual([]);
+      expect(play(state, redo)).toBe(state);
+    });
+
+    it("works on a solved sheet and leaves the cell history alone", () => {
+      const solved = play(start(), digit(1), select(5), digit(3), select(7), digit(2), select(8), digit(4));
+      expect(solved.solved).toBe(true);
+      const state = play(solved, { type: "draw", stroke: ink("ai", 1, 1) }, undo);
+      expect(state.ink).toEqual([]);
+      expect(state.undo).toEqual(solved.undo);
+    });
+  });
+
   it("builds path data, with a dot for a single point", () => {
     expect(strokePath([1, 1, 1.5, 2])).toBe("M1 1L1.5 2");
     expect(strokePath([2, 2])).toBe("M2 2L2 2");
@@ -417,9 +489,9 @@ describe("saved games", () => {
     return old;
   };
 
-  it("reads the current format", () => {
+  it("reads the current format, without the history of the handwritten notes", () => {
     const state = play(start(), digit(1), { type: "check" }, { type: "draw", stroke: { color: "moegi", points: [1, 1] } });
-    expect(parseSavedGame(JSON.stringify({ version: 8, state }))).toEqual(state);
+    expect(parseSavedGame(JSON.stringify({ version: 8, state }))).toEqual({ ...state, inkHistory: NO_INK_HISTORY });
   });
 
   it("converts saves from version 7, whose sheets could all be rated", () => {
@@ -443,7 +515,7 @@ describe("saved games", () => {
   it("converts saves from version 5, whose strokes were all indigo", () => {
     const current = play(start(), { type: "draw", stroke: { color: "ai", points: [1, 1, 2, 2] } });
     const old = { ...current, ink: [[1, 1, 2, 2]] };
-    expect(parseSavedGame(JSON.stringify({ version: 5, state: old }))).toEqual(current);
+    expect(parseSavedGame(JSON.stringify({ version: 5, state: old }))).toEqual({ ...current, inkHistory: NO_INK_HISTORY });
   });
 
   it("converts saves from version 4, whose aids each count as one petal", () => {

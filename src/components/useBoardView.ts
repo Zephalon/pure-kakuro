@@ -61,8 +61,8 @@ interface Options {
   /** Called for a tap beside the cells; `water` is where it hit the stage, if it missed the sheet too. */
   onDeselect: (water?: { x: number; y: number }) => void;
   onStroke: (stroke: Stroke) => void;
-  /** Called with a position in cells while the eraser moves. */
-  onErase: (x: number, y: number) => void;
+  /** Called with a position in cells while the eraser moves. `starts` marks the first one of a gesture. */
+  onErase: (x: number, y: number, starts?: boolean) => void;
 }
 
 const cellAt = (target: Element | null): number | null => {
@@ -408,7 +408,7 @@ export function useBoardView(options: Options) {
           const [x, y] = inCells(event);
           finish({ kind: "erase", x, y });
           showEraser(event, "down");
-          onErase(x, y);
+          onErase(x, y, true);
         }
         return;
       }

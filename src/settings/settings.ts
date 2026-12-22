@@ -17,6 +17,8 @@ export interface Settings {
   showTimer: boolean;
   /** Puzzles have a worth, aids cost petals, solved puzzles earn points. Off, the app shows no number and no price. */
   scoring: boolean;
+  /** With scoring on, the first aid on a puzzle asks before it costs anything, so a slip of the finger does not. */
+  confirmFirstAid: boolean;
   /** No koi and no ripples: the water under the sheet lies still. */
   calmStage: boolean;
   theme: Theme;
@@ -25,7 +27,8 @@ export interface Settings {
 /**
  * Comforts that change the sheet or move the selection are off. The two that
  * only point out what the rules already say (a full sum that does not add up, a
- * note whose digit is taken) are on.
+ * note whose digit is taken) are on. The clock is hidden: it is a pressure
+ * nobody asked for.
  */
 export const DEFAULT_SETTINGS: Settings = {
   autoCleanNotes: false,
@@ -33,8 +36,9 @@ export const DEFAULT_SETTINGS: Settings = {
   markCompletedSums: false,
   markWrongSums: true,
   strikeTakenNotes: true,
-  showTimer: true,
+  showTimer: false,
   scoring: false,
+  confirmFirstAid: true,
   calmStage: false,
   theme: "system",
 };
