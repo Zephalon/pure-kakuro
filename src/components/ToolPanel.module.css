@@ -4,10 +4,10 @@
   gap: 0.5rem;
 }
 
-/* Back and forward are signs, so the key and the switch hit without looking get the width. */
+/* The three actions are signs and stay as small as signs need to be, so the switch gets the room. */
 .tools {
   display: grid;
-  grid-template-columns: 2.875rem 2.875rem 2fr 3fr;
+  grid-template-columns: repeat(3, 2.875rem) 1fr;
   gap: 0.4375rem;
 }
 
@@ -25,18 +25,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.35rem;
   min-width: 0;
   height: 2.5rem;
-  padding: 0 0.2rem;
+  padding: 0;
   font-size: 0.8125rem;
-}
-
-/* Three signs stay as small as signs need to be, and the switch gets the room. */
-@container dock (width > 17rem) {
-  .tools:not(:has(.word)) {
-    grid-template-columns: repeat(3, 2.875rem) 1fr;
-  }
 }
 
 /* A sign never gives way to its word. */
@@ -44,8 +36,15 @@
   flex: none;
 }
 
-/* On the narrowest phones the halves of the switch only hold their words. Beside the sheet the switch has a row of its own again. */
+/* On narrow phones the three actions give way a little, so the switch can keep its signs. */
 @container dock (17rem < width <= 21rem) {
+  .tools {
+    grid-template-columns: repeat(3, 2.5rem) 1fr;
+  }
+}
+
+/* On the narrowest phones the halves of the switch only hold their words. Beside the sheet the switch has a row of its own again. */
+@container dock (17rem < width < 19.5rem) {
   .mode svg {
     display: none;
   }

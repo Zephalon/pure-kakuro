@@ -5,7 +5,7 @@ import { INK_COLORS, inkToken, type InkColor, type InkTool } from "@/game/ink";
 import type { GameAction, GameState } from "@/game/state";
 import { useI18n } from "@/i18n/I18nProvider";
 import controls from "./controls.module.css";
-import { Icon, type IconName } from "./Icon";
+import type { IconName } from "./Icon";
 import styles from "./SketchPanel.module.css";
 import { ToolPanel } from "./ToolPanel";
 
@@ -33,25 +33,14 @@ export function SketchPanel({ game, dispatch, tool, color, onTool, onColor, onDo
   return (
     <ToolPanel
       label={t.sketch}
-      tools={[
-        { label: t.undo, icon: "undo", iconOnly: true, disabled: undo.length === 0, onClick: () => dispatch({ type: "undoInk" }) },
-        { label: t.redo, icon: "redo", iconOnly: true, disabled: redo.length === 0, onClick: () => dispatch({ type: "redoInk" }) },
-        // Clearing is rare and can be taken back like every other step: a sign is enough, and it needs no second tap.
-        { label: t.clearSketch, icon: "trash", iconOnly: true, disabled: game.ink.length === 0, onClick: () => dispatch({ type: "clearInk" }) },
-      ]}
+      undo={{ disabled: undo.length === 0, onClick: () => dispatch({ type: "undoInk" }) }}
+      redo={{ disabled: redo.length === 0, onClick: () => dispatch({ type: "redoInk" }) }}
+      // Clearing can be taken back like every other step, so it needs no second tap.
+      remove={{ label: t.clearSketch, disabled: game.ink.length === 0, onClick: () => dispatch({ type: "clearInk" }) }}
       // Pen and eraser exclude each other, so they are the two halves of one switch.
       mode={{
         label: t.sketchTool,
-        options: TOOLS.map((name) => ({
-          value: name,
-          label: t[name],
-          content: (
-            <>
-              <Icon name={name} />
-              {t[name]}
-            </>
-          ),
-        })),
+        options: TOOLS.map((name) => ({ value: name, icon: name, label: t[name] })),
         value: tool,
         onChange: onTool,
       }}

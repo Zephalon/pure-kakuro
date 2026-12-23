@@ -65,17 +65,15 @@ export function InputPanel({ game, dispatch }: Props) {
   const act = (action: GameAction) => () => dispatch(action);
   return (
     <ToolPanel
-      tools={[
-        { label: t.undo, icon: "undo", iconOnly: true, disabled: game.solved || game.undo.length === 0, onClick: act({ type: "undo" }) },
-        { label: t.redo, icon: "redo", iconOnly: true, disabled: game.solved || game.redo.length === 0, onClick: act({ type: "redo" }) },
-        { label: t.erase, disabled: game.solved, onClick: act({ type: "erase" }) },
-      ]}
+      undo={{ disabled: game.solved || game.undo.length === 0, onClick: act({ type: "undo" }) }}
+      redo={{ disabled: game.solved || game.redo.length === 0, onClick: act({ type: "redo" }) }}
+      remove={{ label: t.erase, disabled: game.solved, onClick: act({ type: "erase" }) }}
       // What the digit keys write is a state, not an action: both halves show, and one of them is chosen.
       mode={{
         label: t.inputMode,
         options: [
-          { value: false, content: t.digits },
-          { value: true, content: t.notes },
+          { value: false, icon: "digits", label: t.digits },
+          { value: true, icon: "notes", label: t.notes },
         ],
         value: game.noteMode,
         disabled: game.solved,
